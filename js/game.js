@@ -467,9 +467,10 @@
           sound.playArmorHit();
           enemy.vx *= 0.25;
           enemy.vy *= 0.25;
+          arena.triggerPulse(enemy.x, enemy.y, '#a55eea', 190);
           particles.spawnBurst(enemy.x, enemy.y, '#e0b3ff', 12, 180, 3);
           particles.spawnImpactSparks(enemy.x, enemy.y, player.dashDirX, player.dashDirY, '#ffffff', 12);
-          particles.spawnText(enemy.x, enemy.y - 14, 'ARMOR CRACKED', '#e0b3ff', 0.95);
+          particles.spawnText(enemy.x, enemy.y - 14, 'AEGIS CRACKED!', '#e0b3ff', 0.98);
           addShake(4, 0.1);
         }
       } else {

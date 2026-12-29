@@ -154,6 +154,9 @@
     ENEMY_TYPES: {
       rusher: {
         name: 'Rusher',
+        powerTier: 1,
+        powerName: 'Pack Surge',
+        spawnTime: 0.85,
         radius: 14,
         speed: 175,
         hp: 1,
@@ -163,6 +166,9 @@
       },
       flanker: {
         name: 'Flanker',
+        powerTier: 2,
+        powerName: 'Slipstream',
+        spawnTime: 0.85,
         radius: 12,
         speed: 255,
         hp: 1,
@@ -172,6 +178,9 @@
       },
       phantom: {
         name: 'Phantom',
+        powerTier: 3,
+        powerName: 'Phase Juke',
+        spawnTime: 0.95,
         radius: 14,
         speed: 195,
         hp: 1,
@@ -181,6 +190,9 @@
       },
       lancer: {
         name: 'Lancer',
+        powerTier: 4,
+        powerName: 'Laser Lunge',
+        spawnTime: 1.6, // 2..1 countdown
         radius: 15,
         speed: 140,
         hp: 1,
@@ -194,6 +206,9 @@
       },
       armored: {
         name: 'Armored',
+        powerTier: 5,
+        powerName: 'Aegis Plating',
+        spawnTime: 2.4, // 3..2..1 countdown
         radius: 20,
         speed: 118,
         hp: 2,

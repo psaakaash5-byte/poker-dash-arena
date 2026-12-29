@@ -22,9 +22,12 @@
       this.score = cfg.score;
       this.color = cfg.color;
       this.glow = cfg.glow;
+      this.powerTier = cfg.powerTier || 1;
+      this.powerName = cfg.powerName || '';
 
-      // Spawn telegraph
-      this.spawnTimer = C.SPAWN_TELEGRAPH_TIME;
+      // Spawn telegraph & countdown for high-power enemies
+      this.spawnDuration = cfg.spawnTime || C.SPAWN_TELEGRAPH_TIME;
+      this.spawnTimer = this.spawnDuration;
       this.active = false;
       this.hitFlash = 0;
       this.inPerfectWindow = false;
@@ -154,8 +157,13 @@
       const dirY = dy / dist + sepY * 1.15;
       const norm = Math.hypot(dirX, dirY) || 1;
 
-      // Rushers sprint slightly faster when close
-      const burst = this.type === 'rusher' && dist < 170 ? 1.18 : 1.0;
+      // Pack Surge (Rusher) & Aegis Enrage (Armored at 1 HP)
+      let burst = 1.0;
+      if (this.type === 'rusher' && dist < 170) {
+        burst = 1.22;
+      } else if (this.type === 'armored' && this.hp === 1) {
+        burst = 1.28;
+      }
       const desiredVx = (dirX / norm) * this.speed * burst;
       const desiredVy = (dirY / norm) * this.speed * burst;
 
@@ -242,8 +250,10 @@
       const dirY = ny * radialWeight + ty * tangentWeight + sepY * 1.25;
       const norm = Math.hypot(dirX, dirY) || 1;
 
-      const desiredVx = (dirX / norm) * this.speed;
-      const desiredVy = (dirY / norm) * this.speed;
+      // Slipstream: dive faster when player's dash is on cooldown
+      const slipstream = player.dashCooldown > 0.25 ? 1.22 : 1.0;
+      const desiredVx = (dirX / norm) * this.speed * slipstream;
+      const desiredVy = (dirY / norm) * this.speed * slipstream;
       const blend = 1 - Math.pow(0.015, dt);
       this.vx += (desiredVx - this.vx) * blend;
       this.vy += (desiredVy - this.vy) * blend;
@@ -308,13 +318,13 @@
 
     draw(ctx) {
       if (!this.active) {
-        // Draw spawn telegraph ring
-        const progress = 1 - Math.max(0, this.spawnTimer / C.SPAWN_TELEGRAPH_TIME);
+        // Draw spawn telegraph ring + numeric countdown for high-power enemies (Tier 4+)
+        const progress = 1 - Math.max(0, this.spawnTimer / this.spawnDuration);
         ctx.save();
         ctx.strokeStyle = this.color;
-        ctx.globalAlpha = 0.3 + 0.6 * progress;
-        ctx.lineWidth = 2;
-        const ringRadius = this.radius * (2.2 - 1.2 * progress);
+        ctx.globalAlpha = 0.35 + 0.6 * progress;
+        ctx.lineWidth = this.powerTier >= 4 ? 2.8 : 2;
+        const ringRadius = this.radius * (2.4 - 1.3 * progress);
         ctx.beginPath();
         ctx.arc(this.x, this.y, ringRadius, 0, Math.PI * 2);
         ctx.stroke();
@@ -324,6 +334,20 @@
         ctx.beginPath();
         ctx.arc(this.x, this.y, this.radius * progress, 0, Math.PI * 2);
         ctx.fill();
+
+        if (this.powerTier >= 4) {
+          const secondsLeft = Math.max(1, Math.ceil((this.spawnTimer / 0.8)));
+          ctx.globalAlpha = 0.95;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.font = '900 18px "Cascadia Code", Consolas, monospace';
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(String(secondsLeft), this.x, this.y);
+
+          ctx.font = '800 9px "Cascadia Code", Consolas, monospace';
+          ctx.fillStyle = this.color;
+          ctx.fillText(this.powerName.toUpperCase(), this.x, this.y - this.radius - 14);
+        }
         ctx.restore();
         return;
       }

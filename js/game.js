@@ -44,6 +44,8 @@
   const muteBtn = document.getElementById('mute-btn');
   const pauseBtn = document.getElementById('pause-btn');
   const bgmFileInput = document.getElementById('bgm-file-input');
+  const wantedStarsEl = document.getElementById('wanted-stars');
+  const radioStationEl = document.getElementById('radio-station');
 
   // Systems
   const sound = new DA.SoundEngine();
@@ -101,6 +103,7 @@
     dashWidth: '',
     dashStatus: '',
     chain: -1,
+    wanted: -1,
   };
 
   function updateHUD() {
@@ -182,6 +185,20 @@
       hudCache.chain = 0;
       chainBadgeEl.classList.add('hidden');
       chainBadgeEl.classList.remove('pop', 'frenzy');
+    }
+
+    // GTA 6 Wanted Stars (1-5 stars scaling with Level & active Chain)
+    const wantedLevel =
+      state === 'start'
+        ? 0
+        : Math.min(5, Math.max(1, Math.ceil(arena.level * 0.6) + Math.floor(player.chainCount / 2)));
+    if (hudCache.wanted !== wantedLevel && wantedStarsEl) {
+      hudCache.wanted = wantedLevel;
+      const stars = wantedStarsEl.children;
+      for (let i = 0; i < stars.length; i++) {
+        stars[i].classList.toggle('active', i < wantedLevel);
+      }
+      wantedStarsEl.classList.toggle('heat', wantedLevel >= 3);
     }
   }
 
@@ -307,10 +324,11 @@
     particles.spawnText(
       C.ARENA_WIDTH / 2,
       C.ARENA_HEIGHT / 2 - 40,
-      `LEVEL ${completedLevel} CLEAR! +${clearBonus}`,
+      `MISSION PASSED • +${clearBonus}`,
       C.COLORS.player,
       1.3
     );
+    particles.spawnText(C.ARENA_WIDTH / 2, C.ARENA_HEIGHT / 2 - 12, 'RESPECT +', '#ff4ecd', 1.1);
 
     arena.triggerPulse(C.ARENA_WIDTH / 2, C.ARENA_HEIGHT / 2, '#00f5d4', 600);
     arena.exciteCrowd(1.0);
@@ -879,6 +897,11 @@
       if (file) {
         sound.init();
         sound.loadCustomBGM(file);
+        if (radioStationEl) {
+          const cleanName = file.name.replace(/\.[^/.]+$/, '').toUpperCase();
+          radioStationEl.textContent = `📻 ${cleanName}`;
+          radioStationEl.title = cleanName;
+        }
       }
     });
   }

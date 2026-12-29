@@ -478,6 +478,28 @@
         C.ARENA_WIDTH - C.WALL_PADDING * 2,
         C.ARENA_HEIGHT - C.WALL_PADDING * 2
       );
+
+      // Subtle GTA 6 Leonida palm silhouettes in outer arena corners
+      const drawPalm = (px, py, flipX, flipY) => {
+        bctx.save();
+        bctx.translate(px, py);
+        bctx.scale(flipX, flipY);
+        bctx.strokeStyle = theme.grid;
+        bctx.lineWidth = 2.2;
+        for (let i = 0; i < 5; i++) {
+          const a = 0.25 + i * 0.28;
+          bctx.beginPath();
+          bctx.moveTo(0, 0);
+          bctx.quadraticCurveTo(Math.cos(a) * 32, Math.sin(a) * 18, Math.cos(a) * 54, Math.sin(a) * 46);
+          bctx.stroke();
+        }
+        bctx.restore();
+      };
+      drawPalm(C.WALL_PADDING + 4, C.WALL_PADDING + 4, 1, 1);
+      drawPalm(C.ARENA_WIDTH - C.WALL_PADDING - 4, C.WALL_PADDING + 4, -1, 1);
+      drawPalm(C.WALL_PADDING + 4, C.ARENA_HEIGHT - C.WALL_PADDING - 4, 1, -1);
+      drawPalm(C.ARENA_WIDTH - C.WALL_PADDING - 4, C.ARENA_HEIGHT - C.WALL_PADDING - 4, -1, -1);
+
       this.bgDirty = false;
     }
 
@@ -486,6 +508,29 @@
         this.rebuildBackgroundCache();
       }
       ctx.drawImage(this.bgCache, 0, 0);
+
+      // Sweeping GTA 6 Vice neon searchlights across the arena floor
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const beamColors = ['rgba(0, 245, 212, 0.055)', 'rgba(255, 78, 205, 0.055)'];
+      for (let i = 0; i < 2; i++) {
+        const originX = i === 0 ? 0 : C.ARENA_WIDTH;
+        const originY = C.ARENA_HEIGHT / 2;
+        const baseAngle = i === 0 ? 0 : Math.PI;
+        const sweep = Math.sin(this.time * (0.65 + i * 0.25) + i * 1.4) * 0.48;
+        const angle = baseAngle + sweep;
+        const len = 760;
+        const spread = 0.14;
+
+        ctx.fillStyle = beamColors[i];
+        ctx.beginPath();
+        ctx.moveTo(originX, originY);
+        ctx.lineTo(originX + Math.cos(angle - spread) * len, originY + Math.sin(angle - spread) * len);
+        ctx.lineTo(originX + Math.cos(angle + spread) * len, originY + Math.sin(angle + spread) * len);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
 
       // Animated Roman Colosseum crowd in outer stands
       const cheerSpeed = 3.5 + this.crowdExcitement * 12;

@@ -563,3 +563,65 @@ kbd.wide {
   line-height: 1.4;
   color: var(--text-muted);
 }
+
+/* GTA 6 Wanted Stars & Vice Radio */
+.wanted-stars {
+  display: flex;
+  gap: 3px;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.wanted-stars .star {
+  color: rgba(255, 255, 255, 0.14);
+  transition: color 0.15s ease, text-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.wanted-stars .star.active {
+  color: #00f5d4;
+  text-shadow: 0 0 10px rgba(0, 245, 212, 0.8);
+}
+
+.wanted-stars.heat .star.active {
+  animation: wantedFlash 0.65s infinite alternate;
+}
+
+@keyframes wantedFlash {
+  0% {
+    color: #00f5d4;
+    text-shadow: 0 0 10px rgba(0, 245, 212, 0.85);
+  }
+  100% {
+    color: #ff4ecd;
+    text-shadow: 0 0 12px rgba(255, 78, 205, 0.9);
+  }
+}
+
+.radio-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
+  height: 34px;
+  border-radius: 8px;
+  background: rgba(255, 78, 205, 0.12);
+  border: 1px solid rgba(255, 78, 205, 0.38);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff5fb;
+  max-width: 140px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wasted-panel {
+  border-color: rgba(255, 59, 92, 0.65);
+}
+
+.wasted-title {
+  font-size: 42px;
+  letter-spacing: 0.16em;
+  color: #ff3b5c;
+  text-shadow: 0 0 24px rgba(255, 59, 92, 0.65);
+}

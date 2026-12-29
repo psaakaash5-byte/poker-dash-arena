@@ -51,7 +51,11 @@
           <span id="best-value" class="stat-value">0</span>
         </div>
         <div class="hud-actions">
-          <button id="mute-btn" class="icon-btn" title="Toggle Sound (M)" aria-label="Toggle Sound">🔊</button>
+          <label class="icon-btn" title="Load Custom MP3 (e.g. House of Balloons)" aria-label="Load Music">
+            🎵
+            <input id="bgm-file-input" type="file" accept="audio/*" hidden />
+          </label>
+          <button id="mute-btn" class="icon-btn" title="Toggle Sound & Music (M)" aria-label="Toggle Sound">🔊</button>
           <button id="pause-btn" class="icon-btn" title="Pause (P / Esc)" aria-label="Pause Game">⏸</button>
         </div>
       </div>
@@ -64,7 +68,10 @@
       <!-- Start Overlay -->
       <section id="start-overlay" class="overlay">
         <div class="panel">
-          <div class="eyebrow">2D TOP-DOWN ARCADE</div>
+          <div class="suit-row" aria-hidden="true">
+            <span>♠</span><span class="red-suit">♥</span><span class="red-suit">♦</span><span>♣</span>
+          </div>
+          <div class="eyebrow">HIGH-STAKES 2D TOP-DOWN ARCADE</div>
           <h1 class="title">DASH ARENA</h1>
           <p class="subtitle">
             Slice through enemies with timed dashes. Every dash kill resets your cooldown so you can chain through the swarm.

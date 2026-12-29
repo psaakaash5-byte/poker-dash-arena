@@ -39,6 +39,7 @@
   const restartVictoryBtn = document.getElementById('restart-victory-btn');
   const muteBtn = document.getElementById('mute-btn');
   const pauseBtn = document.getElementById('pause-btn');
+  const bgmFileInput = document.getElementById('bgm-file-input');
 
   // Systems
   const sound = new DA.SoundEngine();
@@ -129,6 +130,7 @@
 
   function beginWithIntro() {
     sound.init();
+    sound.startBGM();
     state = 'intro';
     startOverlay.classList.add('hidden');
     sound.playIntro();
@@ -139,6 +141,7 @@
 
   function startGame() {
     sound.init();
+    sound.startBGM();
     state = 'playing';
     score = 0;
     bestChain = 0;
@@ -661,6 +664,16 @@
     const muted = sound.toggleMute();
     muteBtn.textContent = muted ? '🔇' : '🔊';
   });
+
+  if (bgmFileInput) {
+    bgmFileInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) {
+        sound.init();
+        sound.loadCustomBGM(file);
+      }
+    });
+  }
 
   // Initialize
   setupCanvas();

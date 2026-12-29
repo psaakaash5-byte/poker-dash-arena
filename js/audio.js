@@ -7,6 +7,9 @@
     constructor() {
       this.ctx = null;
       this.muted = false;
+      this.bgmTimer = null;
+      this.bgmStep = 0;
+      this.customAudio = null;
     }
 
     init() {
@@ -23,7 +26,83 @@
 
     toggleMute() {
       this.muted = !this.muted;
+      if (this.customAudio) {
+        this.customAudio.muted = this.muted;
+      }
+      if (this.muted) {
+        this.stopSynthBGM();
+      } else {
+        this.startBGM();
+      }
       return this.muted;
+    }
+
+    loadCustomBGM(file) {
+      if (!file) return;
+      this.stopSynthBGM();
+      if (this.customAudio) {
+        this.customAudio.pause();
+        URL.revokeObjectURL(this.customAudio.src);
+      }
+      const url = URL.createObjectURL(file);
+      const audio = new Audio(url);
+      audio.loop = true;
+      audio.volume = 0.45;
+      audio.muted = this.muted;
+      audio.addEventListener('loadedmetadata', () => {
+        // Jump to the hook/best part (~1:10) if the track is long enough
+        if (audio.duration > 90) {
+          audio.currentTime = 70;
+        }
+        if (!this.muted) {
+          audio.play().catch(() => {});
+        }
+      });
+      this.customAudio = audio;
+    }
+
+    startBGM() {
+      if (this.muted) return;
+      if (this.customAudio) {
+        this.customAudio.play().catch(() => {});
+        return;
+      }
+      if (this.bgmTimer || !this.ctx) return;
+
+      // Dark atmospheric synth bass + nocturnal pad progression
+      const bassNotes = [65.41, 65.41, 77.78, 58.27, 51.91, 51.91, 58.27, 65.41];
+      this.bgmTimer = setInterval(() => {
+        if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+        const freq = bassNotes[this.bgmStep % bassNotes.length];
+        const now = this.ctx.currentTime;
+
+        const osc = this.ctx.createOscillator();
+        const filter = this.ctx.createBiquadFilter();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(freq, now);
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(280, now);
+
+        gain.gain.setValueAtTime(0.055, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.46);
+
+        this.bgmStep += 1;
+      }, 480);
+    }
+
+    stopSynthBGM() {
+      if (this.bgmTimer) {
+        clearInterval(this.bgmTimer);
+        this.bgmTimer = null;
+      }
     }
 
     playDash() {

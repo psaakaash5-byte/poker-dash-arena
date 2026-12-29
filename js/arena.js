@@ -189,15 +189,24 @@
 
       for (const o of this.obstacles) {
         ctx.save();
-        // Dark metallic core
-        ctx.fillStyle = '#0d1322';
+        // Dark obsidian core
+        ctx.fillStyle = '#0b0a0d';
         ctx.fillRect(o.x, o.y, o.w, o.h);
 
-        // Subtle inner diagonal accent
+        // Subtle gold inner trim
         ctx.fillStyle = theme.grid;
         ctx.fillRect(o.x + 4, o.y + 4, o.w - 8, o.h - 8);
 
-        // Neon border
+        // Poker suit emblem in obstacle center
+        if (theme.suit) {
+          ctx.font = '700 16px "Segoe UI", serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = theme.border;
+          ctx.fillText(theme.suit, o.x + o.w / 2, o.y + o.h / 2);
+        }
+
+        // Neon gold border
         ctx.strokeStyle = theme.border;
         ctx.lineWidth = 2;
         ctx.shadowBlur = 10;
@@ -262,6 +271,17 @@
           ctx.arc(C.ARENA_WIDTH / 2, C.ARENA_HEIGHT / 2, r, 0, Math.PI * 2);
           ctx.stroke();
         }
+      }
+
+      // Center poker suit watermark
+      if (theme.suit) {
+        ctx.save();
+        ctx.font = '900 130px "Segoe UI", serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = theme.grid;
+        ctx.fillText(theme.suit, C.ARENA_WIDTH / 2, C.ARENA_HEIGHT / 2);
+        ctx.restore();
       }
 
       // Arena perimeter border

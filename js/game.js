@@ -49,8 +49,9 @@
   const player = new DA.Player(C.ARENA_WIDTH / 2, C.ARENA_HEIGHT / 2);
 
   // Game State
-  let state = 'start'; // start | intro | playing | paused | gameover | victory
+  let state = 'start'; // start | intro | playing | dying | paused | gameover | victory
   let enemies = [];
+  let defeatedSprites = [];
   let score = 0;
   let bestScore = Number(localStorage.getItem('dash_arena_best') || 0);
   let bestChain = 0;
@@ -151,6 +152,7 @@
     hurtFlashTimer = 0;
     timingBanner = null;
     enemies = [];
+    defeatedSprites = [];
     particles.clear();
     player.reset(C.ARENA_WIDTH / 2, C.ARENA_HEIGHT / 2);
     arena.reset();
@@ -382,6 +384,14 @@
           }
 
           arena.maybeSpawnHealthOrb(enemy.x, enemy.y, enemy.type === 'armored');
+          const deathAnim = new DA.SpriteAnimator(DA.SpriteBank.enemies[enemy.type]);
+          deathAnim.play('defeat', { forceRestart: true, lock: true });
+          defeatedSprites.push({
+            x: enemy.x,
+            y: enemy.y,
+            angle: Math.atan2(enemy.vy, enemy.vx),
+            animator: deathAnim,
+          });
           enemies.splice(i, 1);
 
           hitStopTimer = Math.max(hitStopTimer, 0.03);
@@ -417,7 +427,7 @@
           enemy.vy = (ky / kLen) * 260;
 
           if (player.hp <= 0) {
-            triggerGameOver();
+            state = 'dying';
             return;
           }
         }
@@ -455,7 +465,18 @@
 
     handleCollisions();
     particles.update(dt);
+    updateDefeatedSprites(dt);
     updateHUD();
+  }
+
+  function updateDefeatedSprites(dt) {
+    for (let i = defeatedSprites.length - 1; i >= 0; i--) {
+      const ds = defeatedSprites[i];
+      ds.animator.update(dt);
+      if (ds.animator.finished) {
+        defeatedSprites.splice(i, 1);
+      }
+    }
   }
 
   function render() {
@@ -475,6 +496,10 @@
     arena.drawObstacles(ctx);
     arena.drawOrbs(ctx);
     particles.draw(ctx);
+
+    for (const ds of defeatedSprites) {
+      ds.animator.draw(ctx, ds.x, ds.y, ds.angle, 1);
+    }
 
     for (const enemy of enemies) {
       enemy.draw(ctx);
@@ -579,6 +604,13 @@
       intro.update(dt);
     } else if (state === 'playing') {
       update(dt);
+    } else if (state === 'dying') {
+      player.animator.update(dt);
+      particles.update(dt);
+      updateDefeatedSprites(dt);
+      if (player.animator.finished) {
+        triggerGameOver();
+      }
     }
     render();
     requestAnimationFrame(loop);

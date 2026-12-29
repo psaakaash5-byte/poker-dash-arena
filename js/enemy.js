@@ -40,6 +40,9 @@
       this.jukeTimer = 1.2 + Math.random() * 1.4;
       this.jukeDirX = 0;
       this.jukeDirY = 0;
+
+      window.DashArena.SpriteBank.init();
+      this.animator = new window.DashArena.SpriteAnimator(window.DashArena.SpriteBank.enemies[type]);
     }
 
     update(dt, player, allEnemies, arena) {
@@ -124,6 +127,16 @@
         }
         arena.resolveCircleObstacle(this);
       }
+
+      const speedMag = Math.hypot(this.vx, this.vy);
+      if (this.hitFlash > 0) {
+        this.animator.play('damage', { lock: true });
+      } else if (speedMag > 22) {
+        this.animator.play('run');
+      } else {
+        this.animator.play('idle');
+      }
+      this.animator.update(dt);
     }
 
     updateChaser(dt, player, sepX, sepY) {
@@ -341,86 +354,41 @@
         ctx.setLineDash([]);
       }
 
-      ctx.translate(this.x, this.y);
-      ctx.shadowBlur = 12;
-      ctx.shadowColor = this.glow;
-      ctx.fillStyle = this.hitFlash > 0 ? '#ffffff' : this.color;
-
-      if (this.type === 'rusher') {
-        // Triangle pointing along velocity
-        const angle = Math.atan2(this.vy, this.vx);
-        ctx.rotate(angle);
-        ctx.beginPath();
-        ctx.moveTo(this.radius + 2, 0);
-        ctx.lineTo(-this.radius * 0.8, -this.radius * 0.8);
-        ctx.lineTo(-this.radius * 0.8, this.radius * 0.8);
-        ctx.closePath();
-        ctx.fill();
-      } else if (this.type === 'flanker') {
-        // Fast twin-fin dart
-        const angle = Math.atan2(this.vy, this.vx);
-        ctx.rotate(angle);
-        ctx.beginPath();
-        ctx.moveTo(this.radius + 4, 0);
-        ctx.lineTo(-this.radius * 0.9, -this.radius * 0.85);
-        ctx.lineTo(-this.radius * 0.35, 0);
-        ctx.lineTo(-this.radius * 0.9, this.radius * 0.85);
-        ctx.closePath();
-        ctx.fill();
-      } else if (this.type === 'phantom') {
-        // Spinning 4-point star; shimmers white during juke_warn
-        if (this.aiState === 'juke_warn') {
-          ctx.fillStyle = '#ffffff';
-        }
-        ctx.rotate(this.weavePhase * 0.7);
-        ctx.beginPath();
-        for (let i = 0; i < 8; i++) {
-          const r = i % 2 === 0 ? this.radius + 2 : this.radius * 0.45;
-          const a = (Math.PI / 4) * i;
-          const px = Math.cos(a) * r;
-          const py = Math.sin(a) * r;
-          if (i === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
-        ctx.fill();
-      } else if (this.type === 'lancer') {
-        // Sharp spearhead
-        const angle =
+      let angle = 0;
+      if (this.type === 'lancer') {
+        angle =
           this.aiState === 'telegraph' || this.aiState === 'lunge'
             ? Math.atan2(this.lungeDirY, this.lungeDirX)
             : Math.atan2(this.vy, this.vx);
-        ctx.rotate(angle);
-        ctx.beginPath();
-        ctx.moveTo(this.radius + 5, 0);
-        ctx.lineTo(-this.radius * 0.85, -this.radius * 0.65);
-        ctx.lineTo(-this.radius * 0.4, 0);
-        ctx.lineTo(-this.radius * 0.85, this.radius * 0.65);
-        ctx.closePath();
-        ctx.fill();
-      } else if (this.type === 'armored') {
-        // Hexagon + armor ring if hp > 1
-        ctx.beginPath();
-        for (let i = 0; i < 6; i++) {
-          const a = (Math.PI / 3) * i;
-          const px = Math.cos(a) * this.radius;
-          const py = Math.sin(a) * this.radius;
-          if (i === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
-        ctx.fill();
-
-        if (this.hp > 1) {
-          ctx.strokeStyle = '#e0b3ff';
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.arc(0, 0, this.radius + 4, 0, Math.PI * 2);
-          ctx.stroke();
-        }
+      } else if (this.type === 'phantom') {
+        angle = this.weavePhase * 0.7;
+      } else if (this.type !== 'armored') {
+        angle = Math.atan2(this.vy, this.vx);
       }
 
       ctx.restore();
+
+      // Draw sprite frame
+      this.animator.draw(ctx, this.x, this.y, angle, 1);
+
+      // Armor ring & Phantom juke shimmer overlay
+      if (this.type === 'armored' && this.hp > 1) {
+        ctx.save();
+        ctx.strokeStyle = '#e0b3ff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius + 4, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      } else if (this.type === 'phantom' && this.aiState === 'juke_warn') {
+        ctx.save();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius + 4, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
     }
   }
 

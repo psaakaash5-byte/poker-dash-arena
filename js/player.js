@@ -40,6 +40,10 @@
       this.chainCount = 0;
       this.chainTimer = 0;
       this.comboPopTimer = 0;
+
+      // Sprite Animator
+      window.DashArena.SpriteBank.init();
+      this.animator = new window.DashArena.SpriteAnimator(window.DashArena.SpriteBank.player);
     }
 
     reset(x, y) {
@@ -65,6 +69,7 @@
       this.chainCount = 0;
       this.chainTimer = 0;
       this.comboPopTimer = 0;
+      this.animator.play('idle', { forceRestart: true });
     }
 
     queueDash() {
@@ -102,6 +107,11 @@
       this.chainCount = 0;
       this.chainTimer = 0;
       this.comboPopTimer = 0;
+      if (this.hp <= 0) {
+        this.animator.play('defeat', { forceRestart: true, lock: true });
+      } else {
+        this.animator.play('damage', { forceRestart: true, lock: true });
+      }
       return true;
     }
 
@@ -239,6 +249,20 @@
           particles.spawnSpeedLine(this.x, this.y, this.dashDirX, this.dashDirY, trailColor);
         }
       }
+
+      // Drive sprite animation state smoothly
+      const speedMag = Math.hypot(this.vx, this.vy);
+      if (this.hp <= 0) {
+        this.animator.play('defeat');
+      } else if (this.isDashing) {
+        this.animator.play('dash');
+      } else if (speedMag > 25) {
+        this.animator.play('run');
+      } else {
+        this.animator.play('idle');
+      }
+      const animRate = this.animator.state === 'run' ? Math.max(0.7, speedMag / C.PLAYER_MOVE_SPEED) : 1;
+      this.animator.update(dt, animRate);
     }
 
     startDash(dirX, dirY, particles, sound) {
@@ -302,29 +326,12 @@
         this.isDashing ? this.dashDirY : this.facingY,
         this.isDashing ? this.dashDirX : this.facingX
       );
-      ctx.rotate(angle);
 
-      // Glow
       ctx.shadowBlur = this.isDashing ? 22 : 12;
       ctx.shadowColor = powered ? C.COLORS.playerPowered : C.COLORS.player;
-
-      // Sleek directional diamond/arrowhead ship
-      ctx.fillStyle = baseColor;
-      ctx.beginPath();
-      ctx.moveTo(this.radius + 4, 0);
-      ctx.lineTo(-this.radius * 0.7, -this.radius * 0.85);
-      ctx.lineTo(-this.radius * 0.35, 0);
-      ctx.lineTo(-this.radius * 0.7, this.radius * 0.85);
-      ctx.closePath();
-      ctx.fill();
-
-      // Core highlight
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(2, 0, 4, 0, Math.PI * 2);
-      ctx.fill();
-
       ctx.restore();
+
+      this.animator.draw(ctx, this.x, this.y, angle, this.isDashing ? 1.12 : 1);
     }
   }
 

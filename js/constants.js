@@ -49,6 +49,7 @@
         speedScale: 0.92,
         spawnInterval: 0.62,
         composition: { rusher: 6, flanker: 2, phantom: 0, lancer: 0, armored: 0 },
+        obstacles: [],
         theme: {
           bg: '#090d16',
           grid: 'rgba(45, 226, 230, 0.055)',
@@ -64,6 +65,10 @@
         speedScale: 1.02,
         spawnInterval: 0.5,
         composition: { rusher: 5, flanker: 5, phantom: 2, lancer: 0, armored: 0 },
+        obstacles: [
+          { x: 250, y: 270, w: 42, h: 140 },
+          { x: 828, y: 270, w: 42, h: 140 },
+        ],
         theme: {
           bg: '#120b09',
           grid: 'rgba(255, 159, 67, 0.06)',
@@ -79,6 +84,12 @@
         speedScale: 1.1,
         spawnInterval: 0.44,
         composition: { rusher: 4, flanker: 4, phantom: 3, lancer: 4, armored: 0 },
+        obstacles: [
+          { x: 210, y: 150, w: 80, h: 40 },
+          { x: 830, y: 150, w: 80, h: 40 },
+          { x: 210, y: 490, w: 80, h: 40 },
+          { x: 830, y: 490, w: 80, h: 40 },
+        ],
         theme: {
           bg: '#140812',
           grid: 'rgba(255, 46, 136, 0.06)',
@@ -94,6 +105,12 @@
         speedScale: 1.18,
         spawnInterval: 0.38,
         composition: { rusher: 4, flanker: 4, phantom: 3, lancer: 4, armored: 3 },
+        obstacles: [
+          { x: 360, y: 220, w: 42, h: 240 },
+          { x: 718, y: 220, w: 42, h: 240 },
+          { x: 150, y: 120, w: 56, h: 56 },
+          { x: 914, y: 504, w: 56, h: 56 },
+        ],
         theme: {
           bg: '#0b0918',
           grid: 'rgba(165, 94, 234, 0.07)',
@@ -109,6 +126,14 @@
         speedScale: 1.28,
         spawnInterval: 0.31,
         composition: { rusher: 5, flanker: 5, phantom: 4, lancer: 5, armored: 5 },
+        obstacles: [
+          { x: 240, y: 150, w: 96, h: 36 },
+          { x: 784, y: 150, w: 96, h: 36 },
+          { x: 240, y: 494, w: 96, h: 36 },
+          { x: 784, y: 494, w: 96, h: 36 },
+          { x: 390, y: 280, w: 36, h: 120 },
+          { x: 694, y: 280, w: 36, h: 120 },
+        ],
         theme: {
           bg: '#120f06',
           grid: 'rgba(255, 190, 61, 0.07)',

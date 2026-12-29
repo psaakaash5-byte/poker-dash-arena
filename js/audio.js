@@ -174,6 +174,39 @@
       this.playTiming('perfect');
     }
 
+    playIntro() {
+      if (this.muted || !this.ctx) return;
+      // Retro synthwave arpeggio + bass drop
+      const notes = [130.81, 196.0, 261.63, 329.63, 392.0, 523.25];
+      notes.forEach((freq, idx) => {
+        const now = this.ctx.currentTime + idx * 0.18;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.45);
+      });
+
+      // Logo lock boom at ~1.8s
+      const boomTime = this.ctx.currentTime + 1.8;
+      const sub = this.ctx.createOscillator();
+      const subGain = this.ctx.createGain();
+      sub.type = 'triangle';
+      sub.frequency.setValueAtTime(140, boomTime);
+      sub.frequency.exponentialRampToValueAtTime(42, boomTime + 0.55);
+      subGain.gain.setValueAtTime(0.22, boomTime);
+      subGain.gain.exponentialRampToValueAtTime(0.001, boomTime + 0.6);
+      sub.connect(subGain);
+      subGain.connect(this.ctx.destination);
+      sub.start(boomTime);
+      sub.stop(boomTime + 0.6);
+    }
+
     playWaveClear() {
       if (this.muted || !this.ctx) return;
       const notes = [440, 554.37, 659.25];

@@ -111,7 +111,7 @@
       return true;
     }
 
-    update(dt, input, particles, sound) {
+    update(dt, input, particles, sound, arena) {
       this.prevX = this.x;
       this.prevY = this.y;
 
@@ -220,6 +220,10 @@
       } else if (this.y > maxY) {
         this.y = maxY;
         this.vy = 0;
+      }
+
+      if (arena) {
+        arena.resolveCircleObstacle(this);
       }
 
       if (this.isDashing) {

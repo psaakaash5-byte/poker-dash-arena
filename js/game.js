@@ -44,10 +44,11 @@
   const sound = new DA.SoundEngine();
   const particles = new DA.ParticleSystem();
   const arena = new DA.Arena();
+  const intro = new DA.IntroSequence();
   const player = new DA.Player(C.ARENA_WIDTH / 2, C.ARENA_HEIGHT / 2);
 
   // Game State
-  let state = 'start'; // start | playing | paused | gameover
+  let state = 'start'; // start | intro | playing | paused | gameover | victory
   let enemies = [];
   let score = 0;
   let bestScore = Number(localStorage.getItem('dash_arena_best') || 0);
@@ -124,6 +125,16 @@
       chainBadgeEl.classList.add('hidden');
       chainBadgeEl.classList.remove('pop', 'frenzy');
     }
+  }
+
+  function beginWithIntro() {
+    sound.init();
+    state = 'intro';
+    startOverlay.classList.add('hidden');
+    sound.playIntro();
+    intro.start(() => {
+      startGame();
+    });
   }
 
   function startGame() {
@@ -432,11 +443,11 @@
       return;
     }
 
-    player.update(dt, input, particles, sound);
+    player.update(dt, input, particles, sound, arena);
     arena.update(dt, player, enemies, sound, handleLevelComplete);
 
     for (const enemy of enemies) {
-      enemy.update(dt, player, enemies);
+      enemy.update(dt, player, enemies, arena);
     }
 
     handleCollisions();
@@ -445,6 +456,11 @@
   }
 
   function render() {
+    if (state === 'intro') {
+      intro.draw(ctx);
+      return;
+    }
+
     ctx.save();
     if (shakeTimer > 0 && shakeMagnitude > 0) {
       const sx = (Math.random() - 0.5) * 2 * shakeMagnitude;
@@ -453,6 +469,7 @@
     }
 
     arena.drawBackground(ctx);
+    arena.drawObstacles(ctx);
     arena.drawOrbs(ctx);
     particles.draw(ctx);
 
@@ -555,7 +572,9 @@
     lastTime = timestamp;
     const dt = Math.min(rawDt, 0.05);
 
-    if (state === 'playing') {
+    if (state === 'intro') {
+      intro.update(dt);
+    } else if (state === 'playing') {
       update(dt);
     }
     render();
@@ -578,7 +597,11 @@
     if (code === 'Space' && !e.repeat) {
       if (state === 'playing') {
         player.queueDash();
-      } else if (state === 'start' || state === 'gameover') {
+      } else if (state === 'intro') {
+        intro.skip();
+      } else if (state === 'start') {
+        beginWithIntro();
+      } else if (state === 'gameover') {
         startGame();
       }
     }
@@ -595,9 +618,19 @@
     }
 
     if (code === 'Enter' && !e.repeat) {
-      if (state === 'start' || state === 'gameover') {
+      if (state === 'intro') {
+        intro.skip();
+      } else if (state === 'start') {
+        beginWithIntro();
+      } else if (state === 'gameover') {
         startGame();
       }
+    }
+  });
+
+  canvas.addEventListener('click', () => {
+    if (state === 'intro') {
+      intro.skip();
     }
   });
 
@@ -616,7 +649,7 @@
     input.right = false;
   });
 
-  startBtn.addEventListener('click', startGame);
+  startBtn.addEventListener('click', beginWithIntro);
   resumeBtn.addEventListener('click', togglePause);
   restartPauseBtn.addEventListener('click', startGame);
   restartBtn.addEventListener('click', startGame);

@@ -42,7 +42,7 @@
       this.jukeDirY = 0;
     }
 
-    update(dt, player, allEnemies) {
+    update(dt, player, allEnemies, arena) {
       if (this.hitFlash > 0) this.hitFlash = Math.max(0, this.hitFlash - dt);
 
       if (!this.active) {
@@ -106,6 +106,23 @@
       } else if (this.y > maxY) {
         this.y = maxY;
         this.vy = -Math.abs(this.vy) * 0.4;
+      }
+
+      if (arena) {
+        for (const o of arena.obstacles) {
+          const cx = o.x + o.w / 2;
+          const cy = o.y + o.h / 2;
+          const dx = this.x - cx;
+          const dy = this.y - cy;
+          const dist = Math.hypot(dx, dy) || 1;
+          const avoidRadius = Math.max(o.w, o.h) * 0.65 + this.radius + 22;
+          if (dist < avoidRadius) {
+            const push = ((avoidRadius - dist) / avoidRadius) * 420 * dt;
+            this.vx += (dx / dist) * push;
+            this.vy += (dy / dist) * push;
+          }
+        }
+        arena.resolveCircleObstacle(this);
       }
     }
 

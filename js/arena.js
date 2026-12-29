@@ -16,6 +16,7 @@
       this.spawnInterval = 0.55;
       this.spawnCooldown = 0;
       this.orbs = [];
+      this.obstacles = [];
       this.theme = C.LEVELS[0].theme;
     }
 
@@ -39,6 +40,7 @@
         this.speedScale = preset.speedScale;
         this.spawnInterval = preset.spawnInterval;
         this.theme = preset.theme;
+        this.obstacles = (preset.obstacles || []).map((o) => ({ ...o }));
 
         for (const [type, count] of Object.entries(preset.composition)) {
           for (let i = 0; i < count; i++) {
@@ -52,6 +54,7 @@
         this.levelSubtitle = `Escalation Tier ${extra}`;
         this.speedScale = Math.min(1.55, 1.28 + extra * 0.05);
         this.spawnInterval = Math.max(0.2, 0.31 - extra * 0.02);
+        this.obstacles = (C.LEVELS[4].obstacles || []).map((o) => ({ ...o }));
         this.theme = {
           bg: '#080c14',
           grid: 'rgba(0, 210, 211, 0.065)',
@@ -133,10 +136,14 @@
 
     findSafeSpawn(player) {
       const pad = C.WALL_PADDING + 34;
-      for (let attempt = 0; attempt < 20; attempt++) {
+      for (let attempt = 0; attempt < 25; attempt++) {
         const x = pad + Math.random() * (C.ARENA_WIDTH - pad * 2);
         const y = pad + Math.random() * (C.ARENA_HEIGHT - pad * 2);
-        if (Math.hypot(x - player.x, y - player.y) > 220) {
+        const farFromPlayer = Math.hypot(x - player.x, y - player.y) > 220;
+        const clearOfObstacles = !this.obstacles.some(
+          (o) => x > o.x - 28 && x < o.x + o.w + 28 && y > o.y - 28 && y < o.y + o.h + 28
+        );
+        if (farFromPlayer && clearOfObstacles) {
           return { x, y };
         }
       }
@@ -144,6 +151,60 @@
         x: player.x < C.ARENA_WIDTH / 2 ? C.ARENA_WIDTH - pad : pad,
         y: player.y < C.ARENA_HEIGHT / 2 ? C.ARENA_HEIGHT - pad : pad,
       };
+    }
+
+    resolveCircleObstacle(entity) {
+      for (const o of this.obstacles) {
+        const closestX = Math.max(o.x, Math.min(entity.x, o.x + o.w));
+        const closestY = Math.max(o.y, Math.min(entity.y, o.y + o.h));
+        const dx = entity.x - closestX;
+        const dy = entity.y - closestY;
+        const distSq = dx * dx + dy * dy;
+
+        if (distSq < entity.radius * entity.radius) {
+          const dist = Math.sqrt(distSq);
+          if (dist > 0.0001) {
+            const overlap = entity.radius - dist;
+            entity.x += (dx / dist) * overlap;
+            entity.y += (dy / dist) * overlap;
+          } else {
+            // Inside rect fallback: push out along shortest axis
+            const left = Math.abs(entity.x - o.x);
+            const right = Math.abs(o.x + o.w - entity.x);
+            const top = Math.abs(entity.y - o.y);
+            const bottom = Math.abs(o.y + o.h - entity.y);
+            const minSide = Math.min(left, right, top, bottom);
+            if (minSide === left) entity.x = o.x - entity.radius;
+            else if (minSide === right) entity.x = o.x + o.w + entity.radius;
+            else if (minSide === top) entity.y = o.y - entity.radius;
+            else entity.y = o.y + o.h + entity.radius;
+          }
+        }
+      }
+    }
+
+    drawObstacles(ctx) {
+      if (this.obstacles.length === 0) return;
+      const theme = this.theme || C.LEVELS[0].theme;
+
+      for (const o of this.obstacles) {
+        ctx.save();
+        // Dark metallic core
+        ctx.fillStyle = '#0d1322';
+        ctx.fillRect(o.x, o.y, o.w, o.h);
+
+        // Subtle inner diagonal accent
+        ctx.fillStyle = theme.grid;
+        ctx.fillRect(o.x + 4, o.y + 4, o.w - 8, o.h - 8);
+
+        // Neon border
+        ctx.strokeStyle = theme.border;
+        ctx.lineWidth = 2;
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = theme.border;
+        ctx.strokeRect(o.x, o.y, o.w, o.h);
+        ctx.restore();
+      }
     }
 
     drawBackground(ctx) {

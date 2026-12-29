@@ -22,6 +22,7 @@
           </div>
           <span id="dash-status" class="stat-sub">READY</span>
         </div>
+        <div id="upgrade-pills" class="upgrade-pills" aria-label="Active Powerups"></div>
       </div>
 
       <div class="hud-group hud-center">
@@ -137,6 +138,18 @@
             </div>
           </div>
           <button id="restart-btn" class="primary-btn">PLAY AGAIN</button>
+        </div>
+      </section>
+
+      <!-- Powerup Draft Overlay (Between Levels) -->
+      <section id="powerup-overlay" class="overlay hidden">
+        <div class="panel powerup-panel">
+          <div class="eyebrow">LEVEL CLEARED • RETAINED UPGRADE</div>
+          <h2 class="panel-title">CHOOSE YOUR POWERUP</h2>
+          <p id="powerup-sub" class="subtitle">
+            Select 1 upgrade to carry into the next level. Arena threat will scale accordingly.
+          </p>
+          <div id="powerup-cards" class="powerup-grid"></div>
         </div>
       </section>
 

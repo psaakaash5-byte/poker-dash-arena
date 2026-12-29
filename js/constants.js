@@ -39,6 +39,58 @@
     CHAIN_MAX_MULT: 12,
     POWERED_CHAIN_THRESHOLD: 2, // Chain >= 2 one-shots Armored enemies
 
+    POWERUPS: [
+      {
+        id: 'turbo_cd',
+        name: 'TURBO COOLDOWN',
+        tag: 'DASH',
+        desc: '-18% Dash Cooldown when missing a kill',
+        icon: '⚡',
+      },
+      {
+        id: 'extended_blade',
+        name: 'EXTENDED BLADE',
+        tag: 'REACH',
+        desc: '+18% Dash Distance & Duration',
+        icon: '🗡️',
+      },
+      {
+        id: 'quickstep',
+        name: 'QUICKSTEP',
+        tag: 'SPEED',
+        desc: '+12% Base Movement Speed',
+        icon: '💨',
+      },
+      {
+        id: 'combo_keeper',
+        name: 'COMBO KEEPER',
+        tag: 'CHAIN',
+        desc: '+0.7s Chain Combo Window',
+        icon: '🔥',
+      },
+      {
+        id: 'perfect_eye',
+        name: 'VICE REFLEX',
+        tag: 'TIMING',
+        desc: '+24px Perfect Dash Window & +100 Perfect Bonus',
+        icon: '🎯',
+      },
+      {
+        id: 'high_stakes',
+        name: 'HIGH STAKES',
+        tag: 'SCORE',
+        desc: '+25% Score Multiplier on all kills',
+        icon: '💎',
+      },
+      {
+        id: 'vitality',
+        name: 'VITALITY',
+        tag: 'SURVIVAL',
+        desc: '+1 Max HP & restore +1 HP immediately',
+        icon: '❤️',
+      },
+    ],
+
     // 5 Progressive Levels (plus Endless Overdrive beyond Level 5)
     TOTAL_CAMPAIGN_LEVELS: 5,
     LEVELS: [

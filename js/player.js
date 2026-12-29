@@ -41,9 +41,50 @@
       this.chainTimer = 0;
       this.comboPopTimer = 0;
 
+      // Retained roguelite powerups
+      this.upgrades = [];
+      this.mods = this.createDefaultMods();
+
       // Sprite Animator
       window.DashArena.SpriteBank.init();
       this.animator = new window.DashArena.SpriteAnimator(window.DashArena.SpriteBank.player);
+    }
+
+    createDefaultMods() {
+      return {
+        cooldownMult: 1,
+        dashDurationBonus: 0,
+        moveSpeedMult: 1,
+        chainWindowBonus: 0,
+        perfectRadiusBonus: 0,
+        perfectScoreBonus: 0,
+        scoreMult: 1,
+      };
+    }
+
+    applyPowerup(id) {
+      this.upgrades.push(id);
+      if (id === 'turbo_cd') this.mods.cooldownMult *= 0.82;
+      else if (id === 'extended_blade') this.mods.dashDurationBonus += 0.025;
+      else if (id === 'quickstep') this.mods.moveSpeedMult += 0.12;
+      else if (id === 'combo_keeper') this.mods.chainWindowBonus += 0.7;
+      else if (id === 'perfect_eye') {
+        this.mods.perfectRadiusBonus += 24;
+        this.mods.perfectScoreBonus += 100;
+      } else if (id === 'high_stakes') {
+        this.mods.scoreMult += 0.25;
+      } else if (id === 'vitality') {
+        this.maxHp += 1;
+        this.hp = Math.min(this.maxHp, this.hp + 1);
+      }
+    }
+
+    getChainWindow() {
+      return C.CHAIN_WINDOW + this.mods.chainWindowBonus;
+    }
+
+    getEffectiveDashCooldown() {
+      return C.DASH_COOLDOWN * this.mods.cooldownMult;
     }
 
     reset(x, y) {
@@ -53,6 +94,7 @@
       this.prevY = y;
       this.vx = 0;
       this.vy = 0;
+      this.maxHp = C.PLAYER_MAX_HP;
       this.hp = this.maxHp;
       this.invulnTimer = 0;
       this.facingX = 1;
@@ -69,6 +111,8 @@
       this.chainCount = 0;
       this.chainTimer = 0;
       this.comboPopTimer = 0;
+      this.upgrades = [];
+      this.mods = this.createDefaultMods();
       this.animator.play('idle', { forceRestart: true });
     }
 
@@ -87,14 +131,14 @@
     getDashReadyRatio() {
       if (this.isDashing) return 1;
       if (this.dashCooldown <= 0) return 1;
-      return Math.max(0, 1 - this.dashCooldown / C.DASH_COOLDOWN);
+      return Math.max(0, 1 - this.dashCooldown / this.getEffectiveDashCooldown());
     }
 
     onDashKill() {
       // Refund cooldown so the player can immediately chain-dash!
       this.dashCooldown = Math.min(this.dashCooldown, C.DASH_KILL_COOLDOWN);
       this.chainCount += 1;
-      this.chainTimer = C.CHAIN_WINDOW;
+      this.chainTimer = this.getChainWindow();
       this.comboPopTimer = 0.22;
       return this.chainCount;
     }
@@ -195,7 +239,7 @@
         }
       } else {
         // Responsive top-down acceleration & friction (+10% speed at x4+ Hyper Chain)
-        const speedMult = this.chainCount >= 4 ? 1.1 : 1.0;
+        const speedMult = (this.chainCount >= 4 ? 1.1 : 1.0) * this.mods.moveSpeedMult;
         if (moveLen > 0) {
           const targetVx = moveX * C.PLAYER_MOVE_SPEED * speedMult;
           const targetVy = moveY * C.PLAYER_MOVE_SPEED * speedMult;
@@ -267,9 +311,9 @@
 
     startDash(dirX, dirY, particles, sound) {
       this.isDashing = true;
-      this.dashTimer = C.DASH_DURATION;
+      this.dashTimer = C.DASH_DURATION + this.mods.dashDurationBonus;
       this.dashElapsed = 0;
-      this.dashCooldown = C.DASH_COOLDOWN;
+      this.dashCooldown = this.getEffectiveDashCooldown();
       this.dashBufferTimer = 0;
       this.dashDirX = dirX;
       this.dashDirY = dirY;

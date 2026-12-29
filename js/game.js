@@ -23,6 +23,10 @@
   const pauseOverlay = document.getElementById('pause-overlay');
   const gameoverOverlay = document.getElementById('gameover-overlay');
   const victoryOverlay = document.getElementById('victory-overlay');
+  const powerupOverlay = document.getElementById('powerup-overlay');
+  const powerupCardsEl = document.getElementById('powerup-cards');
+  const powerupSubEl = document.getElementById('powerup-sub');
+  const upgradePillsEl = document.getElementById('upgrade-pills');
 
   const finalScoreEl = document.getElementById('final-score');
   const finalWaveEl = document.getElementById('final-wave');
@@ -49,9 +53,11 @@
   const player = new DA.Player(C.ARENA_WIDTH / 2, C.ARENA_HEIGHT / 2);
 
   // Game State
-  let state = 'start'; // start | intro | playing | dying | paused | gameover | victory
+  let state = 'start'; // start | intro | playing | dying | paused | powerup | gameover | victory
   let enemies = [];
   let defeatedSprites = [];
+  let draftedPowerups = [];
+  let pendingNextLevel = 2;
   let score = 0;
   let bestScore = Number(localStorage.getItem('dash_arena_best') || 0);
   let bestChain = 0;
@@ -168,7 +174,7 @@
         hudCache.chain = player.chainCount;
         chainValueEl.textContent = `x${player.chainCount}`;
       }
-      const timerRatio = Math.max(0, player.chainTimer / C.CHAIN_WINDOW);
+      const timerRatio = Math.max(0, player.chainTimer / player.getChainWindow());
       chainTimerFillEl.style.width = `${Math.round(timerRatio * 100)}%`;
       chainBadgeEl.classList.toggle('pop', player.comboPopTimer > 0.1);
       chainBadgeEl.classList.toggle('frenzy', player.chainCount >= 4);
@@ -206,16 +212,89 @@
     particles.clear();
     player.reset(C.ARENA_WIDTH / 2, C.ARENA_HEIGHT / 2);
     arena.reset();
+    buildHealthPips();
+    renderUpgradePills();
 
     startOverlay.classList.add('hidden');
     pauseOverlay.classList.add('hidden');
     gameoverOverlay.classList.add('hidden');
     victoryOverlay.classList.add('hidden');
+    powerupOverlay.classList.add('hidden');
+    updateHUD();
+  }
+
+  function renderUpgradePills() {
+    if (!upgradePillsEl) return;
+    upgradePillsEl.innerHTML = '';
+    const counts = {};
+    for (const id of player.upgrades) {
+      counts[id] = (counts[id] || 0) + 1;
+    }
+    for (const [id, count] of Object.entries(counts)) {
+      const def = C.POWERUPS.find((p) => p.id === id);
+      if (!def) continue;
+      const pill = document.createElement('span');
+      pill.className = 'upgrade-pill';
+      pill.title = `${def.name}: ${def.desc}`;
+      pill.textContent = count > 1 ? `${def.icon}×${count}` : def.icon;
+      upgradePillsEl.appendChild(pill);
+    }
+  }
+
+  function showPowerupDraft(nextLevel) {
+    state = 'powerup';
+    pendingNextLevel = nextLevel;
+
+    // Pick 3 unique random powerups
+    const pool = [...C.POWERUPS];
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = pool[i];
+      pool[i] = pool[j];
+      pool[j] = tmp;
+    }
+    draftedPowerups = pool.slice(0, 3);
+
+    powerupSubEl.textContent = `Select 1 upgrade for Level ${nextLevel} (Keys 1 / 2 / 3). Arena threat scales with your build.`;
+    powerupCardsEl.innerHTML = '';
+    draftedPowerups.forEach((p, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'powerup-card';
+      btn.innerHTML = `
+        <span class="powerup-key">[${idx + 1}]</span>
+        <span class="powerup-icon">${p.icon}</span>
+        <span class="powerup-tag">${p.tag}</span>
+        <span class="powerup-name">${p.name}</span>
+        <span class="powerup-desc">${p.desc}</span>
+      `;
+      btn.addEventListener('click', () => selectPowerup(idx));
+      powerupCardsEl.appendChild(btn);
+    });
+
+    powerupOverlay.classList.remove('hidden');
+  }
+
+  function selectPowerup(index) {
+    if (state !== 'powerup' || !draftedPowerups[index]) return;
+    const chosen = draftedPowerups[index];
+    player.applyPowerup(chosen.id);
+    sound.playHeal();
+    buildHealthPips();
+    renderUpgradePills();
+
+    powerupOverlay.classList.add('hidden');
+    state = 'playing';
+    input.up = false;
+    input.down = false;
+    input.left = false;
+    input.right = false;
+    arena.queueLevel(pendingNextLevel, player.upgrades.length);
+    lastTime = performance.now();
     updateHUD();
   }
 
   function handleLevelComplete(completedLevel) {
-    const clearBonus = completedLevel * 250;
+    const clearBonus = Math.round(completedLevel * 250 * player.mods.scoreMult);
     score += clearBonus;
     if (score > bestScore) {
       bestScore = score;
@@ -244,14 +323,12 @@
       return;
     }
 
-    arena.queueLevel(completedLevel + 1);
+    showPowerupDraft(completedLevel + 1);
   }
 
   function continueEndless() {
-    state = 'playing';
     victoryOverlay.classList.add('hidden');
-    arena.queueLevel(C.TOTAL_CAMPAIGN_LEVELS + 1);
-    lastTime = performance.now();
+    showPowerupDraft(C.TOTAL_CAMPAIGN_LEVELS + 1);
   }
 
   function togglePause() {
@@ -334,7 +411,11 @@
         // Evaluate Dash Timing Accuracy: PERFECT / GREAT / GOOD
         const distAtPass = Math.hypot(player.prevX - enemy.x, player.prevY - enemy.y);
         let grade = 'good';
-        if (enemy.inPerfectWindow || player.dashElapsed <= C.PERFECT_TIME_WINDOW) {
+        if (
+          enemy.inPerfectWindow ||
+          player.dashElapsed <= C.PERFECT_TIME_WINDOW ||
+          distAtPass <= C.PERFECT_DANGER_RADIUS + player.mods.perfectRadiusBonus + enemy.radius
+        ) {
           grade = 'perfect';
         } else if (
           distAtPass <= C.GREAT_RADIUS + enemy.radius + player.radius ||
@@ -344,30 +425,33 @@
         }
 
         if (grade === 'perfect') {
+          const perfectPts = Math.round((C.PERFECT_BONUS + player.mods.perfectScoreBonus) * player.mods.scoreMult);
           player.perfectDashActive = true;
-          score += C.PERFECT_BONUS;
+          score += perfectPts;
           sound.playTiming('perfect');
           particles.spawnPerfectFlash(enemy.x, enemy.y);
           particles.spawnImpactSparks(enemy.x, enemy.y, player.dashDirX, player.dashDirY, '#00f5d4', 14);
           arena.triggerPulse(enemy.x, enemy.y, '#ff4ecd', 340);
           arena.exciteCrowd(0.55);
-          particles.spawnText(player.x, player.y - 28, `PERFECT! +${C.PERFECT_BONUS}`, '#ffbe3d', 1.3);
+          particles.spawnText(player.x, player.y - 28, `PERFECT! +${perfectPts}`, '#ffbe3d', 1.3);
           timingBanner = { text: 'PERFECT', color: '#ffbe3d', timer: 0.75, maxTimer: 0.75 };
           hitStopTimer = 0.045;
           addShake(8, 0.14);
         } else if (grade === 'great') {
-          score += C.GREAT_BONUS;
+          const greatPts = Math.round(C.GREAT_BONUS * player.mods.scoreMult);
+          score += greatPts;
           sound.playTiming('great');
           particles.spawnRing(enemy.x, enemy.y, '#2de2e6', 54, 2.5);
-          particles.spawnText(player.x, player.y - 26, `GREAT! +${C.GREAT_BONUS}`, '#2de2e6', 1.12);
+          particles.spawnText(player.x, player.y - 26, `GREAT! +${greatPts}`, '#2de2e6', 1.12);
           if (!timingBanner || timingBanner.text !== 'PERFECT') {
             timingBanner = { text: 'GREAT', color: '#2de2e6', timer: 0.6, maxTimer: 0.6 };
           }
           hitStopTimer = Math.max(hitStopTimer, 0.025);
         } else {
-          score += C.GOOD_BONUS;
+          const goodPts = Math.round(C.GOOD_BONUS * player.mods.scoreMult);
+          score += goodPts;
           sound.playTiming('good');
-          particles.spawnText(player.x, player.y - 24, `GOOD! +${C.GOOD_BONUS}`, '#a8e6cf', 0.98);
+          particles.spawnText(player.x, player.y - 24, `GOOD! +${goodPts}`, '#a8e6cf', 0.98);
           if (!timingBanner) {
             timingBanner = { text: 'GOOD', color: '#a8e6cf', timer: 0.5, maxTimer: 0.5 };
           }
@@ -397,7 +481,7 @@
           totalKills += 1;
 
           const mult = Math.min(C.CHAIN_MAX_MULT, chain);
-          const pts = enemy.score * mult;
+          const pts = Math.round(enemy.score * mult * player.mods.scoreMult);
           score += pts;
           if (score > bestScore) {
             bestScore = score;
@@ -604,7 +688,7 @@
     if (state !== 'playing' || player.chainCount < 2) return;
 
     const count = player.chainCount;
-    const ratio = Math.max(0, player.chainTimer / C.CHAIN_WINDOW);
+    const ratio = Math.max(0, player.chainTimer / player.getChainWindow());
     const popScale = player.comboPopTimer > 0 ? 1 + (player.comboPopTimer / 0.22) * 0.32 : 1;
     const urgent = ratio < 0.3 && Math.floor(player.chainTimer * 14) % 2 === 0;
 
@@ -730,6 +814,12 @@
       } else if (state === 'gameover') {
         startGame();
       }
+    }
+
+    if (state === 'powerup' && !e.repeat) {
+      if (code === 'Digit1') selectPowerup(0);
+      else if (code === 'Digit2') selectPowerup(1);
+      else if (code === 'Digit3') selectPowerup(2);
     }
   });
 

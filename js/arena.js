@@ -105,7 +105,7 @@
       });
     }
 
-    queueLevel(levelNum) {
+    queueLevel(levelNum, upgradeCount = 0) {
       this.level = levelNum;
       this.levelBannerTimer = 2.4;
 
@@ -114,9 +114,12 @@
 
       if (preset) {
         this.levelName = preset.name;
-        this.levelSubtitle = preset.subtitle;
-        this.speedScale = preset.speedScale;
-        this.spawnInterval = preset.spawnInterval;
+        this.levelSubtitle =
+          upgradeCount > 0
+            ? `${preset.subtitle} • Threat +${upgradeCount * 5}%`
+            : preset.subtitle;
+        this.speedScale = preset.speedScale + upgradeCount * 0.05;
+        this.spawnInterval = Math.max(0.18, preset.spawnInterval * Math.pow(0.95, upgradeCount));
         this.theme = preset.theme;
         this.obstacles = (preset.obstacles || []).map((o) => ({ ...o }));
 
@@ -125,13 +128,24 @@
             list.push(type);
           }
         }
+
+        // Add bonus threat enemies scaling with retained powerups
+        const bonusPool =
+          levelNum >= 4
+            ? ['armored', 'lancer', 'phantom']
+            : levelNum >= 3
+              ? ['lancer', 'phantom', 'flanker']
+              : ['flanker', 'phantom', 'rusher'];
+        for (let i = 0; i < upgradeCount; i++) {
+          list.push(bonusPool[i % bonusPool.length]);
+        }
       } else {
         // Endless Overdrive (Level 6+)
         const extra = levelNum - C.TOTAL_CAMPAIGN_LEVELS;
         this.levelName = 'ENDLESS OVERDRIVE';
-        this.levelSubtitle = `Escalation Tier ${extra}`;
-        this.speedScale = Math.min(1.55, 1.28 + extra * 0.05);
-        this.spawnInterval = Math.max(0.2, 0.31 - extra * 0.02);
+        this.levelSubtitle = `Escalation Tier ${extra} • Threat +${upgradeCount * 5}%`;
+        this.speedScale = Math.min(1.75, 1.28 + extra * 0.05 + upgradeCount * 0.04);
+        this.spawnInterval = Math.max(0.17, (0.31 - extra * 0.02) * Math.pow(0.95, upgradeCount));
         this.obstacles = (C.LEVELS[4].obstacles || []).map((o) => ({ ...o }));
         this.theme = {
           bg: '#080c14',

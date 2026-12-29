@@ -39,8 +39,12 @@
 
       <div class="hud-group hud-right">
         <div class="stat-block align-right">
-          <span class="stat-label">WAVE</span>
-          <span id="wave-value" class="stat-value">1</span>
+          <span class="stat-label">LEVEL</span>
+          <span id="wave-value" class="stat-value">1 / 5</span>
+        </div>
+        <div class="stat-block align-right">
+          <span class="stat-label">FOES</span>
+          <span id="foes-value" class="stat-value">0</span>
         </div>
         <div class="stat-block align-right">
           <span class="stat-label">BEST</span>
@@ -113,7 +117,7 @@
               <span id="final-score" class="summary-num">0</span>
             </div>
             <div class="summary-card">
-              <span class="stat-label">WAVE REACHED</span>
+              <span class="stat-label">LEVEL REACHED</span>
               <span id="final-wave" class="summary-num">1</span>
             </div>
             <div class="summary-card">
@@ -126,6 +130,29 @@
             </div>
           </div>
           <button id="restart-btn" class="primary-btn">PLAY AGAIN</button>
+        </div>
+      </section>
+
+      <!-- Victory Overlay (After Level 5) -->
+      <section id="victory-overlay" class="overlay hidden">
+        <div class="panel">
+          <div class="eyebrow">ALL 5 LEVELS CLEARED</div>
+          <h2 class="panel-title">ARENA CONQUERED</h2>
+          <p class="subtitle">You mastered the dash. Continue into Endless Overdrive or start a fresh run.</p>
+          <div class="summary-grid">
+            <div class="summary-card">
+              <span class="stat-label">SCORE</span>
+              <span id="victory-score" class="summary-num">0</span>
+            </div>
+            <div class="summary-card">
+              <span class="stat-label">BEST CHAIN</span>
+              <span id="victory-chain" class="summary-num">x0</span>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button id="endless-btn" class="primary-btn">ENDLESS OVERDRIVE</button>
+            <button id="restart-victory-btn" class="secondary-btn">PLAY AGAIN</button>
+          </div>
         </div>
       </section>
     </main>

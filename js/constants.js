@@ -11,23 +11,73 @@
     // Player
     PLAYER_RADIUS: 15,
     PLAYER_MAX_HP: 5,
-    PLAYER_MOVE_SPEED: 310,
-    PLAYER_ACCEL: 2400,
-    PLAYER_FRICTION: 1800,
+    PLAYER_MOVE_SPEED: 325,
+    PLAYER_ACCEL: 3800,
+    PLAYER_FRICTION: 3600,
     PLAYER_INVULN_TIME: 1.05, // After taking damage
 
     // Dash
-    DASH_SPEED: 980,
-    DASH_DURATION: 0.16, // seconds
-    DASH_COOLDOWN: 0.85, // seconds when no kill is made
-    DASH_KILL_COOLDOWN: 0.06, // near-instant reset on dash kill for chaining!
-    DASH_BUFFER_TIME: 0.14, // input buffer for super responsive chaining
-    DASH_END_GRACE: 0.04, // brief lingering kill/invuln grace at dash end
+    DASH_SPEED: 1220,
+    DASH_DURATION: 0.135, // short, high-speed burst (~165px)
+    DASH_COOLDOWN: 0.78, // seconds when no kill is made
+    DASH_KILL_COOLDOWN: 0.05, // near-instant reset on dash kill for chaining
+    DASH_BUFFER_TIME: 0.15, // input buffer for responsive chaining
+    DASH_END_GRACE: 0.08, // brief post-dash immunity/exit grace
+
+    // Perfect Timing & Multi-Pass
+    PERFECT_DANGER_RADIUS: 68, // close-call intercept radius
+    PERFECT_BONUS: 200,
+    MULTI_PASS_BONUS: 150,
 
     // Chain Combo
-    CHAIN_WINDOW: 2.4, // seconds to keep chain alive
+    CHAIN_WINDOW: 2.5, // seconds to keep chain alive
     CHAIN_MAX_MULT: 12,
     POWERED_CHAIN_THRESHOLD: 2, // Chain >= 2 one-shots Armored enemies
+
+    // 5 Progressive Levels (plus Endless Overdrive beyond Level 5)
+    TOTAL_CAMPAIGN_LEVELS: 5,
+    LEVELS: [
+      {
+        level: 1,
+        name: 'PROVING GROUNDS',
+        subtitle: 'Dash through Rushers to chain kills',
+        speedScale: 0.92,
+        spawnInterval: 0.62,
+        composition: { rusher: 6, flanker: 2, lancer: 0, armored: 0 },
+      },
+      {
+        level: 2,
+        name: 'FLANKER SWARM',
+        subtitle: 'Orbiting Flankers cut off your escape',
+        speedScale: 1.02,
+        spawnInterval: 0.5,
+        composition: { rusher: 6, flanker: 5, lancer: 0, armored: 0 },
+      },
+      {
+        level: 3,
+        name: 'LANCER CROSSFIRE',
+        subtitle: 'Counter-dash Lancers during their telegraph',
+        speedScale: 1.1,
+        spawnInterval: 0.44,
+        composition: { rusher: 5, flanker: 5, lancer: 4, armored: 0 },
+      },
+      {
+        level: 4,
+        name: 'IRON PHALANX',
+        subtitle: 'Build Chain x2+ to shatter Armored foes',
+        speedScale: 1.18,
+        spawnInterval: 0.38,
+        composition: { rusher: 5, flanker: 5, lancer: 4, armored: 3 },
+      },
+      {
+        level: 5,
+        name: 'APEX OVERDRIVE',
+        subtitle: 'Survive the final gauntlet',
+        speedScale: 1.28,
+        spawnInterval: 0.31,
+        composition: { rusher: 6, flanker: 6, lancer: 5, armored: 5 },
+      },
+    ],
 
     // Enemies
     SPAWN_TELEGRAPH_TIME: 0.85,

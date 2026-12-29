@@ -32,6 +32,8 @@
       this.dashDirY = 0;
       this.afterimageTimer = 0;
       this.enemiesHitThisDash = new Set();
+      this.passesThisDash = 0;
+      this.perfectDashActive = false;
 
       // Chain combo state
       this.chainCount = 0;
@@ -55,6 +57,8 @@
       this.dashCooldown = 0;
       this.dashBufferTimer = 0;
       this.enemiesHitThisDash.clear();
+      this.passesThisDash = 0;
+      this.perfectDashActive = false;
       this.chainCount = 0;
       this.chainTimer = 0;
     }
@@ -144,19 +148,22 @@
         this.vx = this.dashDirX * C.DASH_SPEED;
         this.vy = this.dashDirY * C.DASH_SPEED;
 
+        const trailColor = this.perfectDashActive || this.isPoweredDash()
+          ? C.COLORS.playerPowered
+          : C.COLORS.player;
+
         this.afterimageTimer -= dt;
         if (this.afterimageTimer <= 0) {
-          const trailColor = this.isPoweredDash() ? C.COLORS.playerPowered : C.COLORS.player;
           particles.spawnAfterimage(this.x, this.y, this.radius, trailColor);
-          this.afterimageTimer = 0.018;
+          this.afterimageTimer = 0.014;
         }
 
         if (this.dashTimer <= 0) {
           this.isDashing = false;
           this.dashGraceTimer = C.DASH_END_GRACE;
-          // Smooth carry-over momentum at dash end
-          this.vx = this.dashDirX * C.PLAYER_MOVE_SPEED * 0.85;
-          this.vy = this.dashDirY * C.PLAYER_MOVE_SPEED * 0.85;
+          // Crisp post-dash exit momentum
+          this.vx = this.dashDirX * C.PLAYER_MOVE_SPEED * 0.8;
+          this.vy = this.dashDirY * C.PLAYER_MOVE_SPEED * 0.8;
         }
       } else {
         // Responsive top-down acceleration & friction
@@ -195,6 +202,13 @@
         this.y = maxY;
         this.vy = 0;
       }
+
+      if (this.isDashing) {
+        const trailColor = this.perfectDashActive || this.isPoweredDash()
+          ? C.COLORS.playerPowered
+          : C.COLORS.player;
+        particles.spawnDashRibbon(this.prevX, this.prevY, this.x, this.y, trailColor, 20);
+      }
     }
 
     startDash(dirX, dirY, particles, sound) {
@@ -206,9 +220,11 @@
       this.dashDirY = dirY;
       this.afterimageTimer = 0;
       this.enemiesHitThisDash.clear();
+      this.passesThisDash = 0;
+      this.perfectDashActive = false;
 
       const color = this.isPoweredDash() ? C.COLORS.playerPowered : C.COLORS.player;
-      particles.spawnRing(this.x, this.y, color, 38);
+      particles.spawnRing(this.x, this.y, color, 42, 3);
       particles.spawnDirectionalSlash(this.x, this.y, -dirX, -dirY, color);
       sound.playDash();
     }
@@ -227,12 +243,26 @@
       ctx.save();
       ctx.translate(this.x, this.y);
 
-      // Dash ready halo
-      if (this.dashCooldown <= 0 && !this.isDashing) {
-        ctx.strokeStyle = powered ? 'rgba(255, 190, 61, 0.55)' : 'rgba(45, 226, 230, 0.4)';
+      // Dash ready halo or radial recharge arc
+      if (this.isDashLethal()) {
+        // Temporary collision/damage immunity aura
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, this.radius + 7, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (this.dashCooldown <= 0) {
+        ctx.strokeStyle = powered ? 'rgba(255, 190, 61, 0.6)' : 'rgba(45, 226, 230, 0.45)';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(0, 0, this.radius + 5, 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
+        const ratio = this.getDashReadyRatio();
+        ctx.strokeStyle = 'rgba(142, 163, 199, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, this.radius + 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
         ctx.stroke();
       }
 

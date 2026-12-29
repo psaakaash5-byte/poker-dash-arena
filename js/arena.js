@@ -7,8 +7,11 @@
 
   class Arena {
     constructor() {
-      this.wave = 1;
-      this.waveBannerTimer = 0;
+      this.level = 1;
+      this.levelName = '';
+      this.levelSubtitle = '';
+      this.speedScale = 1;
+      this.levelBannerTimer = 0;
       this.pendingSpawns = [];
       this.spawnInterval = 0.55;
       this.spawnCooldown = 0;
@@ -16,57 +19,82 @@
     }
 
     reset() {
-      this.wave = 1;
-      this.waveBannerTimer = 1.6;
+      this.level = 1;
       this.pendingSpawns.length = 0;
       this.orbs.length = 0;
-      this.queueWave(1);
+      this.queueLevel(1);
     }
 
-    queueWave(waveNum) {
-      this.wave = waveNum;
-      this.waveBannerTimer = 1.8;
+    queueLevel(levelNum) {
+      this.level = levelNum;
+      this.levelBannerTimer = 2.4;
 
-      const totalCount = 4 + Math.floor(waveNum * 2.4);
+      const preset = C.LEVELS[levelNum - 1];
       const list = [];
 
-      for (let i = 0; i < totalCount; i++) {
-        const roll = Math.random();
-        if (waveNum >= 3 && roll < 0.16) {
-          list.push('armored');
-        } else if (waveNum >= 2 && roll < 0.38) {
-          list.push('lancer');
-        } else if (roll < 0.65) {
-          list.push('flanker');
-        } else {
-          list.push('rusher');
+      if (preset) {
+        this.levelName = preset.name;
+        this.levelSubtitle = preset.subtitle;
+        this.speedScale = preset.speedScale;
+        this.spawnInterval = preset.spawnInterval;
+
+        for (const [type, count] of Object.entries(preset.composition)) {
+          for (let i = 0; i < count; i++) {
+            list.push(type);
+          }
+        }
+      } else {
+        // Endless Overdrive (Level 6+)
+        const extra = levelNum - C.TOTAL_CAMPAIGN_LEVELS;
+        this.levelName = 'ENDLESS OVERDRIVE';
+        this.levelSubtitle = `Escalation Tier ${extra}`;
+        this.speedScale = Math.min(1.55, 1.28 + extra * 0.05);
+        this.spawnInterval = Math.max(0.2, 0.31 - extra * 0.02);
+
+        const totalCount = 20 + extra * 4;
+        for (let i = 0; i < totalCount; i++) {
+          const roll = Math.random();
+          if (roll < 0.24) list.push('armored');
+          else if (roll < 0.5) list.push('lancer');
+          else if (roll < 0.76) list.push('flanker');
+          else list.push('rusher');
         }
       }
 
-      this.pendingSpawns = list;
-      this.spawnCooldown = 0.25;
-      this.spawnInterval = Math.max(0.24, 0.55 - waveNum * 0.025);
-    }
-
-    update(dt, player, enemies, sound) {
-      if (this.waveBannerTimer > 0) {
-        this.waveBannerTimer = Math.max(0, this.waveBannerTimer - dt);
+      // Shuffle spawn order for varied pacing
+      for (let i = list.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = list[i];
+        list[i] = list[j];
+        list[j] = tmp;
       }
 
-      // Spawn queued enemies at safe distance from player
+      this.pendingSpawns = list;
+      this.spawnCooldown = 0.35;
+    }
+
+    getRemainingCount(enemies) {
+      return this.pendingSpawns.length + enemies.length;
+    }
+
+    update(dt, player, enemies, sound, onLevelComplete) {
+      if (this.levelBannerTimer > 0) {
+        this.levelBannerTimer = Math.max(0, this.levelBannerTimer - dt);
+      }
+
       if (this.pendingSpawns.length > 0) {
         this.spawnCooldown -= dt;
         if (this.spawnCooldown <= 0) {
           const type = this.pendingSpawns.shift();
           const pos = this.findSafeSpawn(player);
-          const waveScale = Math.min(1.45, 1 + (this.wave - 1) * 0.04);
-          enemies.push(new Enemy(type, pos.x, pos.y, waveScale));
+          enemies.push(new Enemy(type, pos.x, pos.y, this.speedScale));
           this.spawnCooldown = this.spawnInterval;
         }
       } else if (enemies.length === 0) {
-        // Wave cleared!
         sound.playWaveClear();
-        this.queueWave(this.wave + 1);
+        if (onLevelComplete) {
+          onLevelComplete(this.level);
+        }
       }
 
       // Update health orbs
@@ -82,7 +110,7 @@
 
     maybeSpawnHealthOrb(x, y, force = false) {
       if (this.orbs.length >= 3) return;
-      if (force || Math.random() < 0.12) {
+      if (force || Math.random() < 0.14) {
         this.orbs.push({
           x,
           y,
@@ -98,7 +126,7 @@
       for (let attempt = 0; attempt < 20; attempt++) {
         const x = pad + Math.random() * (C.ARENA_WIDTH - pad * 2);
         const y = pad + Math.random() * (C.ARENA_HEIGHT - pad * 2);
-        if (Math.hypot(x - player.x, y - player.y) > 210) {
+        if (Math.hypot(x - player.x, y - player.y) > 220) {
           return { x, y };
         }
       }
@@ -112,7 +140,6 @@
       ctx.fillStyle = C.COLORS.bg;
       ctx.fillRect(0, 0, C.ARENA_WIDTH, C.ARENA_HEIGHT);
 
-      // Tactical 2D grid
       const cell = 40;
       ctx.lineWidth = 1;
       for (let x = 0; x <= C.ARENA_WIDTH; x += cell) {
@@ -130,7 +157,6 @@
         ctx.stroke();
       }
 
-      // Arena boundary border
       ctx.strokeStyle = 'rgba(45, 226, 230, 0.32)';
       ctx.lineWidth = 2;
       ctx.strokeRect(
@@ -152,7 +178,6 @@
         ctx.arc(orb.x, orb.y, r, 0, Math.PI * 2);
         ctx.fill();
 
-        // Cross icon inside orb
         ctx.fillStyle = '#07150d';
         ctx.fillRect(orb.x - 1.5, orb.y - 4.5, 3, 9);
         ctx.fillRect(orb.x - 4.5, orb.y - 1.5, 9, 3);
@@ -160,17 +185,29 @@
       }
     }
 
-    drawWaveBanner(ctx) {
-      if (this.waveBannerTimer <= 0) return;
-      const alpha = Math.min(1, this.waveBannerTimer * 1.4);
+    drawLevelBanner(ctx) {
+      if (this.levelBannerTimer <= 0) return;
+      const alpha = Math.min(1, this.levelBannerTimer * 1.4);
       ctx.save();
       ctx.globalAlpha = alpha;
-      ctx.font = '800 28px "Cascadia Code", Consolas, monospace';
       ctx.textAlign = 'center';
+
+      ctx.font = '800 28px "Cascadia Code", Consolas, monospace';
       ctx.fillStyle = '#ffffff';
       ctx.shadowBlur = 16;
       ctx.shadowColor = C.COLORS.player;
-      ctx.fillText(`WAVE ${this.wave}`, C.ARENA_WIDTH / 2, 76);
+      const label =
+        this.level <= C.TOTAL_CAMPAIGN_LEVELS
+          ? `LEVEL ${this.level} / ${C.TOTAL_CAMPAIGN_LEVELS} — ${this.levelName}`
+          : `LEVEL ${this.level} — ${this.levelName}`;
+      ctx.fillText(label, C.ARENA_WIDTH / 2, 74);
+
+      if (this.levelSubtitle) {
+        ctx.shadowBlur = 0;
+        ctx.font = '600 13px "Segoe UI", sans-serif';
+        ctx.fillStyle = '#8ea3c7';
+        ctx.fillText(this.levelSubtitle, C.ARENA_WIDTH / 2, 98);
+      }
       ctx.restore();
     }
   }

@@ -7,6 +7,7 @@
     constructor() {
       this.particles = [];
       this.afterimages = [];
+      this.ribbons = [];
       this.texts = [];
       this.rings = [];
     }
@@ -14,6 +15,7 @@
     clear() {
       this.particles.length = 0;
       this.afterimages.length = 0;
+      this.ribbons.length = 0;
       this.texts.length = 0;
       this.rings.length = 0;
     }
@@ -60,21 +62,41 @@
         y,
         radius,
         color,
-        life: 0.18,
-        maxLife: 0.18,
+        life: 0.22,
+        maxLife: 0.22,
       });
     }
 
-    spawnRing(x, y, color, maxRadius = 48) {
+    spawnDashRibbon(x1, y1, x2, y2, color, width = 18) {
+      this.ribbons.push({
+        x1,
+        y1,
+        x2,
+        y2,
+        color,
+        width,
+        life: 0.22,
+        maxLife: 0.22,
+      });
+    }
+
+    spawnRing(x, y, color, maxRadius = 48, lineWidth = 2.5) {
       this.rings.push({
         x,
         y,
         radius: 6,
         maxRadius,
+        lineWidth,
         color,
-        life: 0.24,
-        maxLife: 0.24,
+        life: 0.26,
+        maxLife: 0.26,
       });
+    }
+
+    spawnPerfectFlash(x, y) {
+      this.spawnRing(x, y, '#ffffff', 72, 4);
+      this.spawnRing(x, y, '#ffbe3d', 52, 2.5);
+      this.spawnBurst(x, y, '#ffbe3d', 16, 300, 3.8);
     }
 
     spawnText(x, y, text, color = '#ffffff', scale = 1) {
@@ -107,6 +129,12 @@
         if (a.life <= 0) this.afterimages.splice(i, 1);
       }
 
+      for (let i = this.ribbons.length - 1; i >= 0; i--) {
+        const rb = this.ribbons[i];
+        rb.life -= dt;
+        if (rb.life <= 0) this.ribbons.splice(i, 1);
+      }
+
       for (let i = this.rings.length - 1; i >= 0; i--) {
         const r = this.rings[i];
         r.life -= dt;
@@ -125,9 +153,26 @@
     }
 
     draw(ctx) {
+      // Continuous dash ribbon streaks
+      for (const rb of this.ribbons) {
+        const ratio = Math.max(0, rb.life / rb.maxLife);
+        ctx.save();
+        ctx.globalAlpha = ratio * 0.55;
+        ctx.strokeStyle = rb.color;
+        ctx.lineCap = 'round';
+        ctx.lineWidth = rb.width * ratio;
+        ctx.shadowBlur = 14;
+        ctx.shadowColor = rb.color;
+        ctx.beginPath();
+        ctx.moveTo(rb.x1, rb.y1);
+        ctx.lineTo(rb.x2, rb.y2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       // Afterimages
       for (const a of this.afterimages) {
-        const alpha = Math.max(0, a.life / a.maxLife) * 0.45;
+        const alpha = Math.max(0, a.life / a.maxLife) * 0.48;
         ctx.save();
         ctx.globalAlpha = alpha;
         ctx.fillStyle = a.color;
@@ -139,11 +184,11 @@
 
       // Expanding rings
       for (const r of this.rings) {
-        const alpha = Math.max(0, r.life / r.maxLife) * 0.75;
+        const alpha = Math.max(0, r.life / r.maxLife) * 0.8;
         ctx.save();
         ctx.globalAlpha = alpha;
         ctx.strokeStyle = r.color;
-        ctx.lineWidth = 2.5;
+        ctx.lineWidth = r.lineWidth || 2.5;
         ctx.beginPath();
         ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
         ctx.stroke();

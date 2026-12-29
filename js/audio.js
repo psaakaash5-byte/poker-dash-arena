@@ -125,6 +125,24 @@
       osc.stop(now + 0.18);
     }
 
+    playPerfect() {
+      if (this.muted || !this.ctx) return;
+      [660, 990].forEach((freq, idx) => {
+        const now = this.ctx.currentTime + idx * 0.035;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.2, now + 0.12);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.14);
+      });
+    }
+
     playWaveClear() {
       if (this.muted || !this.ctx) return;
       const notes = [440, 554.37, 659.25];

@@ -13,6 +13,7 @@
   const dashStatusEl = document.getElementById('dash-status');
   const scoreValueEl = document.getElementById('score-value');
   const waveValueEl = document.getElementById('wave-value');
+  const foesValueEl = document.getElementById('foes-value');
   const bestValueEl = document.getElementById('best-value');
   const chainBadgeEl = document.getElementById('chain-badge');
   const chainValueEl = document.getElementById('chain-value');
@@ -21,16 +22,21 @@
   const startOverlay = document.getElementById('start-overlay');
   const pauseOverlay = document.getElementById('pause-overlay');
   const gameoverOverlay = document.getElementById('gameover-overlay');
+  const victoryOverlay = document.getElementById('victory-overlay');
 
   const finalScoreEl = document.getElementById('final-score');
   const finalWaveEl = document.getElementById('final-wave');
   const finalChainEl = document.getElementById('final-chain');
   const finalKillsEl = document.getElementById('final-kills');
+  const victoryScoreEl = document.getElementById('victory-score');
+  const victoryChainEl = document.getElementById('victory-chain');
 
   const startBtn = document.getElementById('start-btn');
   const resumeBtn = document.getElementById('resume-btn');
   const restartPauseBtn = document.getElementById('restart-pause-btn');
   const restartBtn = document.getElementById('restart-btn');
+  const endlessBtn = document.getElementById('endless-btn');
+  const restartVictoryBtn = document.getElementById('restart-victory-btn');
   const muteBtn = document.getElementById('mute-btn');
   const pauseBtn = document.getElementById('pause-btn');
 
@@ -98,7 +104,11 @@
     }
 
     scoreValueEl.textContent = score.toLocaleString();
-    waveValueEl.textContent = String(arena.wave);
+    waveValueEl.textContent =
+      arena.level <= C.TOTAL_CAMPAIGN_LEVELS
+        ? `${arena.level} / ${C.TOTAL_CAMPAIGN_LEVELS}`
+        : `${arena.level}`;
+    foesValueEl.textContent = String(arena.getRemainingCount(enemies));
     bestValueEl.textContent = bestScore.toLocaleString();
 
     if (player.chainCount > 0) {
@@ -127,7 +137,46 @@
     startOverlay.classList.add('hidden');
     pauseOverlay.classList.add('hidden');
     gameoverOverlay.classList.add('hidden');
+    victoryOverlay.classList.add('hidden');
     updateHUD();
+  }
+
+  function handleLevelComplete(completedLevel) {
+    const clearBonus = completedLevel * 250;
+    score += clearBonus;
+    if (score > bestScore) {
+      bestScore = score;
+      localStorage.setItem('dash_arena_best', String(bestScore));
+    }
+
+    if (player.heal(1)) {
+      particles.spawnText(player.x, player.y - 26, '+1 HP', C.COLORS.healthOrb, 1.05);
+    }
+    particles.spawnText(
+      C.ARENA_WIDTH / 2,
+      C.ARENA_HEIGHT / 2 - 40,
+      `LEVEL ${completedLevel} CLEAR! +${clearBonus}`,
+      C.COLORS.player,
+      1.3
+    );
+
+    if (completedLevel === C.TOTAL_CAMPAIGN_LEVELS) {
+      state = 'victory';
+      victoryScoreEl.textContent = score.toLocaleString();
+      victoryChainEl.textContent = `x${bestChain}`;
+      updateHUD();
+      victoryOverlay.classList.remove('hidden');
+      return;
+    }
+
+    arena.queueLevel(completedLevel + 1);
+  }
+
+  function continueEndless() {
+    state = 'playing';
+    victoryOverlay.classList.add('hidden');
+    arena.queueLevel(C.TOTAL_CAMPAIGN_LEVELS + 1);
+    lastTime = performance.now();
   }
 
   function togglePause() {
@@ -148,7 +197,7 @@
       localStorage.setItem('dash_arena_best', String(bestScore));
     }
     finalScoreEl.textContent = score.toLocaleString();
-    finalWaveEl.textContent = String(arena.wave);
+    finalWaveEl.textContent = String(arena.level);
     finalChainEl.textContent = `x${bestChain}`;
     finalKillsEl.textContent = String(totalKills);
     updateHUD();
@@ -205,10 +254,40 @@
       if (dashLethal) {
         if (player.enemiesHitThisDash.has(enemy.id)) continue;
         player.enemiesHitThisDash.add(enemy.id);
+        player.passesThisDash += 1;
 
-        const damage = player.isPoweredDash() ? 2 : 1;
+        // Detect Perfect Timing: counter-dashing a telegraphing/lunging Lancer or close-call intercept
+        const distAtPass = Math.hypot(player.prevX - enemy.x, player.prevY - enemy.y);
+        const isLancerCounter =
+          enemy.type === 'lancer' && (enemy.aiState === 'telegraph' || enemy.aiState === 'lunge');
+        const isCloseCall = distAtPass <= C.PERFECT_DANGER_RADIUS;
+
+        if (!player.perfectDashActive && (isLancerCounter || isCloseCall)) {
+          player.perfectDashActive = true;
+          score += C.PERFECT_BONUS;
+          sound.playPerfect();
+          particles.spawnPerfectFlash(enemy.x, enemy.y);
+          particles.spawnText(player.x, player.y - 26, `PERFECT! +${C.PERFECT_BONUS}`, '#ffbe3d', 1.25);
+          hitStopTimer = 0.045;
+          addShake(7.5, 0.14);
+        }
+
+        const damage = player.isPoweredDash() || player.perfectDashActive ? 2 : 1;
         enemy.hp -= damage;
-        enemy.hitFlash = 0.12;
+        enemy.hitFlash = 0.14;
+
+        // Multi-pass cleave bonus for dashing cleanly through multiple enemies
+        if (player.passesThisDash >= 2) {
+          const passBonus = C.MULTI_PASS_BONUS * (player.passesThisDash - 1);
+          score += passBonus;
+          const passLabel =
+            player.passesThisDash === 2
+              ? `DOUBLE PASS! +${passBonus}`
+              : player.passesThisDash === 3
+                ? `TRIPLE CLEAVE! +${passBonus}`
+                : `MEGA CLEAVE x${player.passesThisDash}! +${passBonus}`;
+          particles.spawnText(enemy.x, enemy.y + 22, passLabel, '#2de2e6', 1.1);
+        }
 
         if (enemy.hp <= 0) {
           // Dash kill!
@@ -225,8 +304,8 @@
           }
 
           sound.playKill(chain);
-          particles.spawnBurst(enemy.x, enemy.y, enemy.color, 18, 280, 4);
-          particles.spawnRing(enemy.x, enemy.y, enemy.color, 44);
+          particles.spawnBurst(enemy.x, enemy.y, enemy.color, 18, 290, 4);
+          particles.spawnRing(enemy.x, enemy.y, enemy.color, 46, 2.5);
           const label = chain >= 2 ? `CHAIN x${chain}! +${pts}` : `+${pts}`;
           const labelColor = chain >= C.POWERED_CHAIN_THRESHOLD ? C.COLORS.playerPowered : '#ffffff';
           particles.spawnText(enemy.x, enemy.y - 12, label, labelColor, chain >= 2 ? 1.15 : 0.95);
@@ -234,17 +313,14 @@
           arena.maybeSpawnHealthOrb(enemy.x, enemy.y, enemy.type === 'armored');
           enemies.splice(i, 1);
 
-          hitStopTimer = 0.028;
+          hitStopTimer = Math.max(hitStopTimer, 0.03);
           addShake(chain >= 3 ? 7 : 4.5, 0.12);
         } else {
-          // Armored enemy survived first hit: crack armor & knock back
+          // Slice cleanly through Armored enemy without pushing it away
           sound.playArmorHit();
-          const kx = enemy.x - player.x;
-          const ky = enemy.y - player.y;
-          const kLen = Math.hypot(kx, ky) || 1;
-          enemy.vx = (kx / kLen) * 320;
-          enemy.vy = (ky / kLen) * 320;
-          particles.spawnBurst(enemy.x, enemy.y, '#e0b3ff', 10, 180, 3);
+          enemy.vx *= 0.25;
+          enemy.vy *= 0.25;
+          particles.spawnBurst(enemy.x, enemy.y, '#e0b3ff', 12, 180, 3);
           particles.spawnText(enemy.x, enemy.y - 14, 'ARMOR CRACKED', '#e0b3ff', 0.95);
           addShake(4, 0.1);
         }
@@ -285,7 +361,7 @@
     }
 
     player.update(dt, input, particles, sound);
-    arena.update(dt, player, enemies, sound);
+    arena.update(dt, player, enemies, sound, handleLevelComplete);
 
     for (const enemy of enemies) {
       enemy.update(dt, player, enemies);
@@ -313,7 +389,7 @@
     }
 
     player.draw(ctx);
-    arena.drawWaveBanner(ctx);
+    arena.drawLevelBanner(ctx);
     ctx.restore();
   }
 
@@ -388,6 +464,8 @@
   resumeBtn.addEventListener('click', togglePause);
   restartPauseBtn.addEventListener('click', startGame);
   restartBtn.addEventListener('click', startGame);
+  endlessBtn.addEventListener('click', continueEndless);
+  restartVictoryBtn.addEventListener('click', startGame);
   pauseBtn.addEventListener('click', togglePause);
   muteBtn.addEventListener('click', () => {
     sound.init();

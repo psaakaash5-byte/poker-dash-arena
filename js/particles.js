@@ -6,6 +6,8 @@
   class ParticleSystem {
     constructor() {
       this.particles = [];
+      this.shards = [];
+      this.slashes = [];
       this.afterimages = [];
       this.ribbons = [];
       this.texts = [];
@@ -14,6 +16,8 @@
 
     clear() {
       this.particles.length = 0;
+      this.shards.length = 0;
+      this.slashes.length = 0;
       this.afterimages.length = 0;
       this.ribbons.length = 0;
       this.texts.length = 0;
@@ -99,6 +103,40 @@
       this.spawnBurst(x, y, '#ffbe3d', 16, 300, 3.8);
     }
 
+    spawnDefeatShatter(x, y, color, dirX, dirY, radius = 14) {
+      // Crisp directional blade cut line across the defeated enemy
+      const angle = Math.atan2(dirY, dirX);
+      const cutLen = radius * 2.6;
+      this.slashes.push({
+        x1: x - Math.cos(angle) * cutLen,
+        y1: y - Math.sin(angle) * cutLen,
+        x2: x + Math.cos(angle) * cutLen,
+        y2: y + Math.sin(angle) * cutLen,
+        color: '#ffffff',
+        life: 0.2,
+        maxLife: 0.2,
+      });
+
+      // Spinning geometric shards flying apart perpendicular + along dash vector
+      for (let i = 0; i < 6; i++) {
+        const side = i % 2 === 0 ? 1 : -1;
+        const spread = angle + side * (0.65 + Math.random() * 0.9);
+        const speed = 130 + Math.random() * 210;
+        this.shards.push({
+          x,
+          y,
+          vx: Math.cos(spread) * speed + dirX * 90,
+          vy: Math.sin(spread) * speed + dirY * 90,
+          angle: Math.random() * Math.PI * 2,
+          spin: (Math.random() - 0.5) * 18,
+          size: radius * (0.45 + Math.random() * 0.35),
+          color,
+          life: 0.38 + Math.random() * 0.16,
+          maxLife: 0.54,
+        });
+      }
+    }
+
     spawnText(x, y, text, color = '#ffffff', scale = 1) {
       this.texts.push({
         x,
@@ -149,6 +187,23 @@
         t.vy *= Math.pow(0.15, dt);
         t.life -= dt;
         if (t.life <= 0) this.texts.splice(i, 1);
+      }
+
+      for (let i = this.shards.length - 1; i >= 0; i--) {
+        const s = this.shards[i];
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        s.vx *= Math.pow(0.08, dt);
+        s.vy *= Math.pow(0.08, dt);
+        s.angle += s.spin * dt;
+        s.life -= dt;
+        if (s.life <= 0) this.shards.splice(i, 1);
+      }
+
+      for (let i = this.slashes.length - 1; i >= 0; i--) {
+        const sl = this.slashes[i];
+        sl.life -= dt;
+        if (sl.life <= 0) this.slashes.splice(i, 1);
       }
     }
 
@@ -204,6 +259,40 @@
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size * alpha, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
+      }
+
+      // Defeat shards
+      for (const s of this.shards) {
+        const ratio = Math.max(0, s.life / s.maxLife);
+        ctx.save();
+        ctx.globalAlpha = ratio;
+        ctx.translate(s.x, s.y);
+        ctx.rotate(s.angle);
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.moveTo(s.size, 0);
+        ctx.lineTo(-s.size * 0.6, -s.size * 0.65);
+        ctx.lineTo(-s.size * 0.4, s.size * 0.65);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Directional defeat slash lines
+      for (const sl of this.slashes) {
+        const ratio = Math.max(0, sl.life / sl.maxLife);
+        ctx.save();
+        ctx.globalAlpha = ratio;
+        ctx.strokeStyle = sl.color;
+        ctx.lineWidth = 3.5 * ratio;
+        ctx.lineCap = 'round';
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = '#2de2e6';
+        ctx.beginPath();
+        ctx.moveTo(sl.x1, sl.y1);
+        ctx.lineTo(sl.x2, sl.y2);
+        ctx.stroke();
         ctx.restore();
       }
 

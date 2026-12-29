@@ -16,6 +16,7 @@
       this.spawnInterval = 0.55;
       this.spawnCooldown = 0;
       this.orbs = [];
+      this.theme = C.LEVELS[0].theme;
     }
 
     reset() {
@@ -37,6 +38,7 @@
         this.levelSubtitle = preset.subtitle;
         this.speedScale = preset.speedScale;
         this.spawnInterval = preset.spawnInterval;
+        this.theme = preset.theme;
 
         for (const [type, count] of Object.entries(preset.composition)) {
           for (let i = 0; i < count; i++) {
@@ -50,13 +52,21 @@
         this.levelSubtitle = `Escalation Tier ${extra}`;
         this.speedScale = Math.min(1.55, 1.28 + extra * 0.05);
         this.spawnInterval = Math.max(0.2, 0.31 - extra * 0.02);
+        this.theme = {
+          bg: '#080c14',
+          grid: 'rgba(0, 210, 211, 0.065)',
+          gridAccent: 'rgba(255, 46, 136, 0.18)',
+          border: 'rgba(0, 210, 211, 0.6)',
+          pattern: 'overdrive',
+        };
 
         const totalCount = 20 + extra * 4;
         for (let i = 0; i < totalCount; i++) {
           const roll = Math.random();
-          if (roll < 0.24) list.push('armored');
-          else if (roll < 0.5) list.push('lancer');
-          else if (roll < 0.76) list.push('flanker');
+          if (roll < 0.2) list.push('armored');
+          else if (roll < 0.42) list.push('lancer');
+          else if (roll < 0.62) list.push('phantom');
+          else if (roll < 0.82) list.push('flanker');
           else list.push('rusher');
         }
       }
@@ -137,28 +147,65 @@
     }
 
     drawBackground(ctx) {
-      ctx.fillStyle = C.COLORS.bg;
+      const theme = this.theme || C.LEVELS[0].theme;
+      ctx.fillStyle = theme.bg;
       ctx.fillRect(0, 0, C.ARENA_WIDTH, C.ARENA_HEIGHT);
 
-      const cell = 40;
-      ctx.lineWidth = 1;
+      const cell = theme.pattern === 'heavy' ? 56 : 40;
+      ctx.lineWidth = theme.pattern === 'heavy' ? 1.5 : 1;
+
       for (let x = 0; x <= C.ARENA_WIDTH; x += cell) {
-        ctx.strokeStyle = x % 160 === 0 ? C.COLORS.gridAccent : C.COLORS.grid;
+        ctx.strokeStyle = x % (cell * 4) === 0 ? theme.gridAccent : theme.grid;
         ctx.beginPath();
         ctx.moveTo(x, 0);
         ctx.lineTo(x, C.ARENA_HEIGHT);
         ctx.stroke();
       }
       for (let y = 0; y <= C.ARENA_HEIGHT; y += cell) {
-        ctx.strokeStyle = y % 160 === 0 ? C.COLORS.gridAccent : C.COLORS.grid;
+        ctx.strokeStyle = y % (cell * 4) === 0 ? theme.gridAccent : theme.grid;
         ctx.beginPath();
         ctx.moveTo(0, y);
         ctx.lineTo(C.ARENA_WIDTH, y);
         ctx.stroke();
       }
 
-      ctx.strokeStyle = 'rgba(45, 226, 230, 0.32)';
-      ctx.lineWidth = 2;
+      // Level-specific geometric accents
+      if (theme.pattern === 'diamond') {
+        ctx.strokeStyle = theme.grid;
+        ctx.lineWidth = 1;
+        const step = 120;
+        for (let x = -C.ARENA_HEIGHT; x < C.ARENA_WIDTH + C.ARENA_HEIGHT; x += step) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x + C.ARENA_HEIGHT, C.ARENA_HEIGHT);
+          ctx.stroke();
+        }
+      } else if (theme.pattern === 'cross') {
+        ctx.strokeStyle = theme.gridAccent;
+        ctx.lineWidth = 1.2;
+        for (let x = 160; x < C.ARENA_WIDTH; x += 160) {
+          for (let y = 160; y < C.ARENA_HEIGHT; y += 160) {
+            ctx.beginPath();
+            ctx.moveTo(x - 8, y);
+            ctx.lineTo(x + 8, y);
+            ctx.moveTo(x, y - 8);
+            ctx.lineTo(x, y + 8);
+            ctx.stroke();
+          }
+        }
+      } else if (theme.pattern === 'overdrive') {
+        ctx.strokeStyle = theme.gridAccent;
+        ctx.lineWidth = 1.5;
+        for (const r of [120, 240, 360]) {
+          ctx.beginPath();
+          ctx.arc(C.ARENA_WIDTH / 2, C.ARENA_HEIGHT / 2, r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      // Arena perimeter border
+      ctx.strokeStyle = theme.border;
+      ctx.lineWidth = theme.pattern === 'heavy' || theme.pattern === 'overdrive' ? 3 : 2;
       ctx.strokeRect(
         C.WALL_PADDING,
         C.WALL_PADDING,

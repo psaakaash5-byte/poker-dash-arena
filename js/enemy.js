@@ -30,11 +30,15 @@
 
       // AI state
       this.orbitSign = Math.random() < 0.5 ? 1 : -1;
-      this.aiState = 'chase'; // chase | telegraph | lunge | recover
+      this.aiState = 'chase'; // chase | telegraph | lunge | recover | juke_warn | juke
       this.stateTimer = 0;
       this.lungeCooldown = 1.0 + Math.random() * 1.2;
       this.lungeDirX = 1;
       this.lungeDirY = 0;
+      this.weavePhase = Math.random() * Math.PI * 2;
+      this.jukeTimer = 1.2 + Math.random() * 1.4;
+      this.jukeDirX = 0;
+      this.jukeDirY = 0;
     }
 
     update(dt, player, allEnemies) {
@@ -68,6 +72,8 @@
         this.updateLancer(dt, player, sepX, sepY);
       } else if (this.type === 'flanker') {
         this.updateFlanker(dt, player, sepX, sepY);
+      } else if (this.type === 'phantom') {
+        this.updatePhantom(dt, player, sepX, sepY);
       } else {
         this.updateChaser(dt, player, sepX, sepY);
       }
@@ -98,8 +104,9 @@
     }
 
     updateChaser(dt, player, sepX, sepY) {
-      // Predict player position slightly for smarter interception
-      const lead = this.type === 'rusher' ? 0.22 : 0.12;
+      // Dynamic path interception based on distance & speed
+      const rawDist = Math.hypot(player.x - this.x, player.y - this.y);
+      const lead = this.type === 'rusher' ? Math.min(0.42, rawDist / (this.speed * 1.65)) : 0.16;
       const targetX = player.x + player.vx * lead;
       const targetY = player.y + player.vy * lead;
 
@@ -119,6 +126,64 @@
       const blend = 1 - Math.pow(0.015, dt);
       this.vx += (desiredVx - this.vx) * blend;
       this.vy += (desiredVy - this.vy) * blend;
+    }
+
+    updatePhantom(dt, player, sepX, sepY) {
+      this.weavePhase += dt * 5.2;
+
+      if (this.aiState === 'juke_warn') {
+        this.vx *= 0.85;
+        this.vy *= 0.85;
+        this.stateTimer -= dt;
+        if (this.stateTimer <= 0) {
+          this.aiState = 'juke';
+          this.stateTimer = 0.16;
+          this.vx = this.jukeDirX * (this.speed * 2.15);
+          this.vy = this.jukeDirY * (this.speed * 2.15);
+        }
+        return;
+      }
+
+      if (this.aiState === 'juke') {
+        this.stateTimer -= dt;
+        if (this.stateTimer <= 0) {
+          this.aiState = 'chase';
+          this.jukeTimer = 1.1 + Math.random() * 1.3;
+        }
+        return;
+      }
+
+      // Predictive intercept with sinusoidal weave
+      const dx = player.x + player.vx * 0.25 - this.x;
+      const dy = player.y + player.vy * 0.25 - this.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const nx = dx / dist;
+      const ny = dy / dist;
+
+      const weave = Math.sin(this.weavePhase) * 0.85;
+      const px = -ny * weave;
+      const py = nx * weave;
+
+      const dirX = nx + px + sepX * 1.1;
+      const dirY = ny + py + sepY * 1.1;
+      const norm = Math.hypot(dirX, dirY) || 1;
+
+      const blend = 1 - Math.pow(0.02, dt);
+      this.vx += ((dirX / norm) * this.speed - this.vx) * blend;
+      this.vy += ((dirY / norm) * this.speed - this.vy) * blend;
+
+      this.jukeTimer -= dt;
+      if (this.jukeTimer <= 0 && dist > 75 && dist < 320) {
+        this.aiState = 'juke_warn';
+        this.stateTimer = 0.2;
+        this.orbitSign = Math.random() < 0.5 ? 1 : -1;
+        // Snap laterally + slightly forward to stay unpredictable
+        const jx = -ny * this.orbitSign + nx * 0.35;
+        const jy = nx * this.orbitSign + ny * 0.35;
+        const jLen = Math.hypot(jx, jy) || 1;
+        this.jukeDirX = jx / jLen;
+        this.jukeDirY = jy / jLen;
+      }
     }
 
     updateFlanker(dt, player, sepX, sepY) {
@@ -258,14 +323,31 @@
         ctx.closePath();
         ctx.fill();
       } else if (this.type === 'flanker') {
-        // Diamond
+        // Fast twin-fin dart
         const angle = Math.atan2(this.vy, this.vx);
         ctx.rotate(angle);
         ctx.beginPath();
-        ctx.moveTo(this.radius, 0);
-        ctx.lineTo(0, -this.radius * 0.78);
-        ctx.lineTo(-this.radius, 0);
-        ctx.lineTo(0, this.radius * 0.78);
+        ctx.moveTo(this.radius + 4, 0);
+        ctx.lineTo(-this.radius * 0.9, -this.radius * 0.85);
+        ctx.lineTo(-this.radius * 0.35, 0);
+        ctx.lineTo(-this.radius * 0.9, this.radius * 0.85);
+        ctx.closePath();
+        ctx.fill();
+      } else if (this.type === 'phantom') {
+        // Spinning 4-point star; shimmers white during juke_warn
+        if (this.aiState === 'juke_warn') {
+          ctx.fillStyle = '#ffffff';
+        }
+        ctx.rotate(this.weavePhase * 0.7);
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const r = i % 2 === 0 ? this.radius + 2 : this.radius * 0.45;
+          const a = (Math.PI / 4) * i;
+          const px = Math.cos(a) * r;
+          const py = Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
         ctx.closePath();
         ctx.fill();
       } else if (this.type === 'lancer') {

@@ -304,7 +304,15 @@
           }
 
           sound.playKill(chain);
-          particles.spawnBurst(enemy.x, enemy.y, enemy.color, 18, 290, 4);
+          particles.spawnDefeatShatter(
+            enemy.x,
+            enemy.y,
+            enemy.color,
+            player.dashDirX,
+            player.dashDirY,
+            enemy.radius
+          );
+          particles.spawnBurst(enemy.x, enemy.y, enemy.color, 16, 290, 3.8);
           particles.spawnRing(enemy.x, enemy.y, enemy.color, 46, 2.5);
           const label = chain >= 2 ? `CHAIN x${chain}! +${pts}` : `+${pts}`;
           const labelColor = chain >= C.POWERED_CHAIN_THRESHOLD ? C.COLORS.playerPowered : '#ffffff';
@@ -329,6 +337,7 @@
         if (player.takeDamage(1)) {
           sound.playHurt();
           particles.spawnBurst(player.x, player.y, C.COLORS.playerHurt, 20, 260, 4);
+          particles.spawnRing(player.x, player.y, C.COLORS.playerHurt, 56, 3);
           particles.spawnText(player.x, player.y - 14, '-1 HP', C.COLORS.playerHurt, 1.15);
           addShake(9, 0.22);
 

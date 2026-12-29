@@ -390,6 +390,22 @@
       }
     }
 
+    // Mid-level timed powerup pickups
+    for (let i = arena.powerupDrops.length - 1; i >= 0; i--) {
+      const drop = arena.powerupDrops[i];
+      if (Math.hypot(player.x - drop.x, player.y - drop.y) <= player.radius + drop.radius + 6) {
+        player.applyPowerup(drop.powerup.id);
+        sound.playTiming('perfect');
+        buildHealthPips();
+        renderUpgradePills();
+        arena.triggerPulse(drop.x, drop.y, '#00f5d4', 280);
+        arena.exciteCrowd(0.5);
+        particles.spawnMilestoneStarburst(drop.x, drop.y, '#ff4ecd');
+        particles.spawnText(drop.x, drop.y - 14, `${drop.powerup.icon} ${drop.powerup.name}!`, '#00f5d4', 1.15);
+        arena.powerupDrops.splice(i, 1);
+      }
+    }
+
     const dashLethal = player.isDashLethal();
 
     for (let i = enemies.length - 1; i >= 0; i--) {

@@ -16,8 +16,11 @@
       this.spawnInterval = 0.55;
       this.spawnCooldown = 0;
       this.orbs = [];
+      this.powerupDrops = [];
       this.obstacles = [];
       this.pulses = [];
+      this.levelElapsed = 0;
+      this.nextPowerupDropTime = 18;
       this.theme = C.LEVELS[0].theme;
       this.bgCache = document.createElement('canvas');
       this.bgCache.width = C.ARENA_WIDTH;
@@ -86,6 +89,7 @@
       this.level = 1;
       this.pendingSpawns.length = 0;
       this.orbs.length = 0;
+      this.powerupDrops.length = 0;
       this.pulses.length = 0;
       this.queueLevel(1);
     }
@@ -176,6 +180,9 @@
 
       this.pendingSpawns = list;
       this.spawnCooldown = 0.35;
+      this.levelElapsed = 0;
+      this.nextPowerupDropTime = 18;
+      this.powerupDrops.length = 0;
       this.bgDirty = true;
     }
 
@@ -185,8 +192,15 @@
 
     update(dt, player, enemies, sound, onLevelComplete) {
       this.time += dt;
+      this.levelElapsed += dt;
       if (this.crowdExcitement > 0) {
         this.crowdExcitement = Math.max(0, this.crowdExcitement - dt * 0.55);
+      }
+
+      // Spawn a mid-level powerup if the player is taking longer to clear the level
+      if (this.levelElapsed >= this.nextPowerupDropTime && enemies.length > 0) {
+        this.spawnMidLevelPowerup(player);
+        this.nextPowerupDropTime += 16;
       }
 
       // Drift ambient embers
@@ -238,6 +252,32 @@
           this.pulses.splice(i, 1);
         }
       }
+
+      // Update mid-level powerup drops
+      for (let i = this.powerupDrops.length - 1; i >= 0; i--) {
+        const drop = this.powerupDrops[i];
+        drop.life -= dt;
+        drop.pulse += dt * 4.5;
+        if (drop.life <= 0) {
+          this.powerupDrops.splice(i, 1);
+        }
+      }
+    }
+
+    spawnMidLevelPowerup(player) {
+      if (this.powerupDrops.length >= 2 || !C.POWERUPS || C.POWERUPS.length === 0) return;
+      const pos = this.findSafeSpawn(player);
+      const powerup = C.POWERUPS[Math.floor(Math.random() * C.POWERUPS.length)];
+      this.powerupDrops.push({
+        x: pos.x,
+        y: pos.y,
+        radius: 15,
+        life: 14,
+        maxLife: 14,
+        pulse: 0,
+        powerup,
+      });
+      this.triggerPulse(pos.x, pos.y, '#ff4ecd', 180);
     }
 
     maybeSpawnHealthOrb(x, y, force = false) {
@@ -521,6 +561,38 @@
         ctx.fillStyle = '#07150d';
         ctx.fillRect(orb.x - 1.5, orb.y - 4.5, 3, 9);
         ctx.fillRect(orb.x - 4.5, orb.y - 1.5, 9, 3);
+        ctx.restore();
+      }
+
+      // Draw mid-level timed powerup drops
+      for (const drop of this.powerupDrops) {
+        const r = drop.radius + Math.sin(drop.pulse) * 2;
+        const lifeRatio = Math.max(0, drop.life / drop.maxLife);
+        ctx.save();
+        ctx.globalAlpha = lifeRatio < 0.25 ? (Math.floor(drop.life * 12) % 2 === 0 ? 0.35 : 0.95) : 0.95;
+
+        // Outer rotating neon ring
+        ctx.strokeStyle = '#ff4ecd';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(drop.x, drop.y, r + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * lifeRatio);
+        ctx.stroke();
+
+        // Dark Vice core + cyan border
+        ctx.fillStyle = '#140826';
+        ctx.strokeStyle = '#00f5d4';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(drop.x, drop.y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Powerup icon
+        ctx.font = '16px "Segoe UI Emoji", "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(drop.powerup.icon, drop.x, drop.y + 1);
         ctx.restore();
       }
     }

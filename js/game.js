@@ -46,6 +46,10 @@
   const bgmFileInput = document.getElementById('bgm-file-input');
   const wantedStarsEl = document.getElementById('wanted-stars');
   const radioStationEl = document.getElementById('radio-station');
+  const cameoPopupEl = document.getElementById('cameo-popup');
+  const cameoImgEl = document.getElementById('cameo-img');
+  const cameoNameEl = document.getElementById('cameo-name');
+  const cameoQuoteEl = document.getElementById('cameo-quote');
 
   // Systems
   const sound = new DA.SoundEngine();
@@ -60,6 +64,28 @@
   let defeatedSprites = [];
   let draftedPowerups = [];
   let pendingNextLevel = 2;
+  let cameoTimeoutId = null;
+
+  const CAMEOS = [
+    {
+      name: 'MARCO "SHADES" VEGA',
+      img: 'assets/cameos/cameo_1.png',
+      quotes: [
+        '"Oh wow, you cleared a level. Should I call the Leonida press?"',
+        '"Slow clap. Really. Only took you half the afternoon."',
+        '"Nice dashing, champ. Try not to trip over your own cape next round."',
+      ],
+    },
+    {
+      name: 'DON RICARDO DIAZ',
+      img: 'assets/cameos/cameo_3.png',
+      quotes: [
+        '"Impressive... for someone who almost walked straight into a Lancer."',
+        '"Congratulations. The next wave actually woke up this time."',
+        '"You call that a chain? My accountant moves faster on tax day."',
+      ],
+    },
+  ];
   let score = 0;
   let bestScore = Number(localStorage.getItem('dash_arena_best') || 0);
   let bestChain = 0;
@@ -237,7 +263,23 @@
     gameoverOverlay.classList.add('hidden');
     victoryOverlay.classList.add('hidden');
     powerupOverlay.classList.add('hidden');
+    if (cameoPopupEl) cameoPopupEl.classList.add('hidden');
     updateHUD();
+  }
+
+  function showCameoPopup(completedLevel) {
+    if (!cameoPopupEl) return;
+    const cameo = CAMEOS[(completedLevel - 1) % CAMEOS.length];
+    const quote = cameo.quotes[Math.floor(Math.random() * cameo.quotes.length)];
+    cameoImgEl.src = cameo.img;
+    cameoNameEl.textContent = `${cameo.name}  •  LVL ${completedLevel}`;
+    cameoQuoteEl.textContent = quote;
+
+    cameoPopupEl.classList.remove('hidden');
+    if (cameoTimeoutId) clearTimeout(cameoTimeoutId);
+    cameoTimeoutId = setTimeout(() => {
+      cameoPopupEl.classList.add('hidden');
+    }, 4800);
   }
 
   function renderUpgradePills() {
@@ -332,6 +374,7 @@
 
     arena.triggerPulse(C.ARENA_WIDTH / 2, C.ARENA_HEIGHT / 2, '#00f5d4', 600);
     arena.exciteCrowd(1.0);
+    showCameoPopup(completedLevel);
     if (completedLevel === C.TOTAL_CAMPAIGN_LEVELS) {
       state = 'victory';
       victoryScoreEl.textContent = score.toLocaleString();

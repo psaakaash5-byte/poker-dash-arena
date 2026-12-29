@@ -1,0 +1,403 @@
+(function () {
+  'use strict';
+
+  const DA = window.DashArena;
+  const C = DA.CONSTANTS;
+
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // HUD & Overlay Elements
+  const healthBarEl = document.getElementById('health-bar');
+  const dashMeterEl = document.getElementById('dash-meter');
+  const dashStatusEl = document.getElementById('dash-status');
+  const scoreValueEl = document.getElementById('score-value');
+  const waveValueEl = document.getElementById('wave-value');
+  const bestValueEl = document.getElementById('best-value');
+  const chainBadgeEl = document.getElementById('chain-badge');
+  const chainValueEl = document.getElementById('chain-value');
+  const chainTimerFillEl = document.getElementById('chain-timer-fill');
+
+  const startOverlay = document.getElementById('start-overlay');
+  const pauseOverlay = document.getElementById('pause-overlay');
+  const gameoverOverlay = document.getElementById('gameover-overlay');
+
+  const finalScoreEl = document.getElementById('final-score');
+  const finalWaveEl = document.getElementById('final-wave');
+  const finalChainEl = document.getElementById('final-chain');
+  const finalKillsEl = document.getElementById('final-kills');
+
+  const startBtn = document.getElementById('start-btn');
+  const resumeBtn = document.getElementById('resume-btn');
+  const restartPauseBtn = document.getElementById('restart-pause-btn');
+  const restartBtn = document.getElementById('restart-btn');
+  const muteBtn = document.getElementById('mute-btn');
+  const pauseBtn = document.getElementById('pause-btn');
+
+  // Systems
+  const sound = new DA.SoundEngine();
+  const particles = new DA.ParticleSystem();
+  const arena = new DA.Arena();
+  const player = new DA.Player(C.ARENA_WIDTH / 2, C.ARENA_HEIGHT / 2);
+
+  // Game State
+  let state = 'start'; // start | playing | paused | gameover
+  let enemies = [];
+  let score = 0;
+  let bestScore = Number(localStorage.getItem('dash_arena_best') || 0);
+  let bestChain = 0;
+  let totalKills = 0;
+  let shakeTimer = 0;
+  let shakeMagnitude = 0;
+  let hitStopTimer = 0;
+  let lastTime = 0;
+
+  const input = {
+    up: false,
+    down: false,
+    left: false,
+    right: false,
+  };
+
+  function setupCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = C.ARENA_WIDTH * dpr;
+    canvas.height = C.ARENA_HEIGHT * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function buildHealthPips() {
+    healthBarEl.innerHTML = '';
+    for (let i = 0; i < player.maxHp; i++) {
+      const pip = document.createElement('div');
+      pip.className = 'health-pip';
+      healthBarEl.appendChild(pip);
+    }
+  }
+
+  function updateHUD() {
+    const pips = healthBarEl.children;
+    for (let i = 0; i < pips.length; i++) {
+      pips[i].classList.toggle('empty', i >= player.hp);
+    }
+
+    const dashRatio = player.getDashReadyRatio();
+    dashMeterEl.style.width = `${Math.round(dashRatio * 100)}%`;
+    const isReady = dashRatio >= 0.999;
+    dashMeterEl.classList.toggle('cooldown', !isReady);
+
+    if (player.isDashing) {
+      dashStatusEl.textContent = 'DASHING';
+      dashStatusEl.style.color = '#ffffff';
+    } else if (isReady) {
+      dashStatusEl.textContent = player.isPoweredDash() ? 'CHAIN POWERED' : 'READY';
+      dashStatusEl.style.color = player.isPoweredDash() ? C.COLORS.playerPowered : C.COLORS.player;
+    } else {
+      dashStatusEl.textContent = `${player.dashCooldown.toFixed(2)}s`;
+      dashStatusEl.style.color = '#8ea3c7';
+    }
+
+    scoreValueEl.textContent = score.toLocaleString();
+    waveValueEl.textContent = String(arena.wave);
+    bestValueEl.textContent = bestScore.toLocaleString();
+
+    if (player.chainCount > 0) {
+      chainBadgeEl.classList.remove('hidden');
+      chainValueEl.textContent = `x${player.chainCount}`;
+      const timerRatio = Math.max(0, player.chainTimer / C.CHAIN_WINDOW);
+      chainTimerFillEl.style.width = `${Math.round(timerRatio * 100)}%`;
+    } else {
+      chainBadgeEl.classList.add('hidden');
+    }
+  }
+
+  function startGame() {
+    sound.init();
+    state = 'playing';
+    score = 0;
+    bestChain = 0;
+    totalKills = 0;
+    shakeTimer = 0;
+    hitStopTimer = 0;
+    enemies = [];
+    particles.clear();
+    player.reset(C.ARENA_WIDTH / 2, C.ARENA_HEIGHT / 2);
+    arena.reset();
+
+    startOverlay.classList.add('hidden');
+    pauseOverlay.classList.add('hidden');
+    gameoverOverlay.classList.add('hidden');
+    updateHUD();
+  }
+
+  function togglePause() {
+    if (state === 'playing') {
+      state = 'paused';
+      pauseOverlay.classList.remove('hidden');
+    } else if (state === 'paused') {
+      state = 'playing';
+      pauseOverlay.classList.add('hidden');
+      lastTime = performance.now();
+    }
+  }
+
+  function triggerGameOver() {
+    state = 'gameover';
+    if (score > bestScore) {
+      bestScore = score;
+      localStorage.setItem('dash_arena_best', String(bestScore));
+    }
+    finalScoreEl.textContent = score.toLocaleString();
+    finalWaveEl.textContent = String(arena.wave);
+    finalChainEl.textContent = `x${bestChain}`;
+    finalKillsEl.textContent = String(totalKills);
+    updateHUD();
+    gameoverOverlay.classList.remove('hidden');
+  }
+
+  function addShake(magnitude, duration) {
+    shakeMagnitude = Math.max(shakeMagnitude, magnitude);
+    shakeTimer = Math.max(shakeTimer, duration);
+  }
+
+  // Swept segment-circle intersection so fast dashes never tunnel through enemies
+  function segmentCircleIntersect(x1, y1, x2, y2, cx, cy, r) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const lenSq = dx * dx + dy * dy;
+    if (lenSq === 0) {
+      return Math.hypot(cx - x1, cy - y1) <= r;
+    }
+    let t = ((cx - x1) * dx + (cy - y1) * dy) / lenSq;
+    t = Math.max(0, Math.min(1, t));
+    const closestX = x1 + t * dx;
+    const closestY = y1 + t * dy;
+    return Math.hypot(cx - closestX, cy - closestY) <= r;
+  }
+
+  function handleCollisions() {
+    // Health orb pickups
+    for (let i = arena.orbs.length - 1; i >= 0; i--) {
+      const orb = arena.orbs[i];
+      if (Math.hypot(player.x - orb.x, player.y - orb.y) <= player.radius + orb.radius + 4) {
+        if (player.heal(1)) {
+          sound.playHeal();
+          particles.spawnBurst(orb.x, orb.y, C.COLORS.healthOrb, 12, 160, 3);
+          particles.spawnText(orb.x, orb.y - 10, '+1 HP', C.COLORS.healthOrb, 1.05);
+          arena.orbs.splice(i, 1);
+        }
+      }
+    }
+
+    const dashLethal = player.isDashLethal();
+
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const enemy = enemies[i];
+      if (!enemy.active) continue;
+
+      const hitRadius = player.radius + enemy.radius;
+      const collided = dashLethal
+        ? segmentCircleIntersect(player.prevX, player.prevY, player.x, player.y, enemy.x, enemy.y, hitRadius + 3)
+        : Math.hypot(player.x - enemy.x, player.y - enemy.y) <= hitRadius - 2;
+
+      if (!collided) continue;
+
+      if (dashLethal) {
+        if (player.enemiesHitThisDash.has(enemy.id)) continue;
+        player.enemiesHitThisDash.add(enemy.id);
+
+        const damage = player.isPoweredDash() ? 2 : 1;
+        enemy.hp -= damage;
+        enemy.hitFlash = 0.12;
+
+        if (enemy.hp <= 0) {
+          // Dash kill!
+          const chain = player.onDashKill();
+          if (chain > bestChain) bestChain = chain;
+          totalKills += 1;
+
+          const mult = Math.min(C.CHAIN_MAX_MULT, chain);
+          const pts = enemy.score * mult;
+          score += pts;
+          if (score > bestScore) {
+            bestScore = score;
+            localStorage.setItem('dash_arena_best', String(bestScore));
+          }
+
+          sound.playKill(chain);
+          particles.spawnBurst(enemy.x, enemy.y, enemy.color, 18, 280, 4);
+          particles.spawnRing(enemy.x, enemy.y, enemy.color, 44);
+          const label = chain >= 2 ? `CHAIN x${chain}! +${pts}` : `+${pts}`;
+          const labelColor = chain >= C.POWERED_CHAIN_THRESHOLD ? C.COLORS.playerPowered : '#ffffff';
+          particles.spawnText(enemy.x, enemy.y - 12, label, labelColor, chain >= 2 ? 1.15 : 0.95);
+
+          arena.maybeSpawnHealthOrb(enemy.x, enemy.y, enemy.type === 'armored');
+          enemies.splice(i, 1);
+
+          hitStopTimer = 0.028;
+          addShake(chain >= 3 ? 7 : 4.5, 0.12);
+        } else {
+          // Armored enemy survived first hit: crack armor & knock back
+          sound.playArmorHit();
+          const kx = enemy.x - player.x;
+          const ky = enemy.y - player.y;
+          const kLen = Math.hypot(kx, ky) || 1;
+          enemy.vx = (kx / kLen) * 320;
+          enemy.vy = (ky / kLen) * 320;
+          particles.spawnBurst(enemy.x, enemy.y, '#e0b3ff', 10, 180, 3);
+          particles.spawnText(enemy.x, enemy.y - 14, 'ARMOR CRACKED', '#e0b3ff', 0.95);
+          addShake(4, 0.1);
+        }
+      } else {
+        // Player took contact damage
+        if (player.takeDamage(1)) {
+          sound.playHurt();
+          particles.spawnBurst(player.x, player.y, C.COLORS.playerHurt, 20, 260, 4);
+          particles.spawnText(player.x, player.y - 14, '-1 HP', C.COLORS.playerHurt, 1.15);
+          addShake(9, 0.22);
+
+          // Knockback enemy away from player
+          const kx = enemy.x - player.x;
+          const ky = enemy.y - player.y;
+          const kLen = Math.hypot(kx, ky) || 1;
+          enemy.vx = (kx / kLen) * 260;
+          enemy.vy = (ky / kLen) * 260;
+
+          if (player.hp <= 0) {
+            triggerGameOver();
+            return;
+          }
+        }
+      }
+    }
+  }
+
+  function update(dt) {
+    if (shakeTimer > 0) {
+      shakeTimer = Math.max(0, shakeTimer - dt);
+      if (shakeTimer === 0) shakeMagnitude = 0;
+    }
+
+    if (hitStopTimer > 0) {
+      hitStopTimer -= dt;
+      particles.update(dt * 0.35);
+      return;
+    }
+
+    player.update(dt, input, particles, sound);
+    arena.update(dt, player, enemies, sound);
+
+    for (const enemy of enemies) {
+      enemy.update(dt, player, enemies);
+    }
+
+    handleCollisions();
+    particles.update(dt);
+    updateHUD();
+  }
+
+  function render() {
+    ctx.save();
+    if (shakeTimer > 0 && shakeMagnitude > 0) {
+      const sx = (Math.random() - 0.5) * 2 * shakeMagnitude;
+      const sy = (Math.random() - 0.5) * 2 * shakeMagnitude;
+      ctx.translate(sx, sy);
+    }
+
+    arena.drawBackground(ctx);
+    arena.drawOrbs(ctx);
+    particles.draw(ctx);
+
+    for (const enemy of enemies) {
+      enemy.draw(ctx);
+    }
+
+    player.draw(ctx);
+    arena.drawWaveBanner(ctx);
+    ctx.restore();
+  }
+
+  function loop(timestamp) {
+    if (!lastTime) lastTime = timestamp;
+    const rawDt = (timestamp - lastTime) / 1000;
+    lastTime = timestamp;
+    const dt = Math.min(rawDt, 0.05);
+
+    if (state === 'playing') {
+      update(dt);
+    }
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  // Input Listeners
+  window.addEventListener('keydown', (e) => {
+    const code = e.code;
+
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) {
+      e.preventDefault();
+    }
+
+    if (code === 'KeyW' || code === 'ArrowUp') input.up = true;
+    if (code === 'KeyS' || code === 'ArrowDown') input.down = true;
+    if (code === 'KeyA' || code === 'ArrowLeft') input.left = true;
+    if (code === 'KeyD' || code === 'ArrowRight') input.right = true;
+
+    if (code === 'Space' && !e.repeat) {
+      if (state === 'playing') {
+        player.queueDash();
+      } else if (state === 'start' || state === 'gameover') {
+        startGame();
+      }
+    }
+
+    if ((code === 'KeyP' || code === 'Escape') && !e.repeat) {
+      if (state === 'playing' || state === 'paused') {
+        togglePause();
+      }
+    }
+
+    if (code === 'KeyM' && !e.repeat) {
+      const muted = sound.toggleMute();
+      muteBtn.textContent = muted ? '🔇' : '🔊';
+    }
+
+    if (code === 'Enter' && !e.repeat) {
+      if (state === 'start' || state === 'gameover') {
+        startGame();
+      }
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    const code = e.code;
+    if (code === 'KeyW' || code === 'ArrowUp') input.up = false;
+    if (code === 'KeyS' || code === 'ArrowDown') input.down = false;
+    if (code === 'KeyA' || code === 'ArrowLeft') input.left = false;
+    if (code === 'KeyD' || code === 'ArrowRight') input.right = false;
+  });
+
+  window.addEventListener('blur', () => {
+    input.up = false;
+    input.down = false;
+    input.left = false;
+    input.right = false;
+  });
+
+  startBtn.addEventListener('click', startGame);
+  resumeBtn.addEventListener('click', togglePause);
+  restartPauseBtn.addEventListener('click', startGame);
+  restartBtn.addEventListener('click', startGame);
+  pauseBtn.addEventListener('click', togglePause);
+  muteBtn.addEventListener('click', () => {
+    sound.init();
+    const muted = sound.toggleMute();
+    muteBtn.textContent = muted ? '🔇' : '🔊';
+  });
+
+  // Initialize
+  setupCanvas();
+  buildHealthPips();
+  updateHUD();
+  requestAnimationFrame(loop);
+})();

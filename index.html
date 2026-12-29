@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DASH ARENA — 2D Top-Down Arcade</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Top HUD -->
+    <header id="hud" class="hud">
+      <div class="hud-group hud-left">
+        <div class="stat-block">
+          <span class="stat-label">HEALTH</span>
+          <div id="health-bar" class="health-pips" aria-label="Player Health"></div>
+        </div>
+        <div class="stat-block">
+          <span class="stat-label">DASH</span>
+          <div class="meter-track">
+            <div id="dash-meter" class="meter-fill dash-fill"></div>
+          </div>
+          <span id="dash-status" class="stat-sub">READY</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-center">
+        <div class="score-block">
+          <span class="stat-label">SCORE</span>
+          <span id="score-value" class="score-num">0</span>
+        </div>
+        <div id="chain-badge" class="chain-badge hidden">
+          <span id="chain-value" class="chain-num">x1</span>
+          <div class="chain-timer-track">
+            <div id="chain-timer-fill" class="chain-timer-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group hud-right">
+        <div class="stat-block align-right">
+          <span class="stat-label">WAVE</span>
+          <span id="wave-value" class="stat-value">1</span>
+        </div>
+        <div class="stat-block align-right">
+          <span class="stat-label">BEST</span>
+          <span id="best-value" class="stat-value">0</span>
+        </div>
+        <div class="hud-actions">
+          <button id="mute-btn" class="icon-btn" title="Toggle Sound (M)" aria-label="Toggle Sound">🔊</button>
+          <button id="pause-btn" class="icon-btn" title="Pause (P / Esc)" aria-label="Pause Game">⏸</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Game Canvas Stage -->
+    <main id="stage" class="stage">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Start Overlay -->
+      <section id="start-overlay" class="overlay">
+        <div class="panel">
+          <div class="eyebrow">2D TOP-DOWN ARCADE</div>
+          <h1 class="title">DASH ARENA</h1>
+          <p class="subtitle">
+            Slice through enemies with timed dashes. Every dash kill resets your cooldown so you can chain through the swarm.
+          </p>
+
+          <div class="controls-grid">
+            <div class="control-item">
+              <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>
+              <span>or Arrow Keys to Move</span>
+            </div>
+            <div class="control-item">
+              <kbd class="wide">SPACE</kbd>
+              <span>Timed Dash (Kills on Contact)</span>
+            </div>
+            <div class="control-item">
+              <kbd>P</kbd> / <kbd>ESC</kbd>
+              <span>Pause &nbsp;•&nbsp; <kbd>M</kbd> Mute</span>
+            </div>
+          </div>
+
+          <div class="tips">
+            <div class="tip"><span class="dot cyan"></span> Chain kills within the combo window to power up &amp; one-shot Armored foes.</div>
+            <div class="tip"><span class="dot red"></span> Watch for red Lancer laser telegraphs and sidestep or counter-dash!</div>
+          </div>
+
+          <button id="start-btn" class="primary-btn">ENTER ARENA</button>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section id="pause-overlay" class="overlay hidden">
+        <div class="panel compact">
+          <h2 class="panel-title">PAUSED</h2>
+          <p class="subtitle">Catch your breath. The arena awaits.</p>
+          <div class="btn-row">
+            <button id="resume-btn" class="primary-btn">RESUME</button>
+            <button id="restart-pause-btn" class="secondary-btn">RESTART</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over Overlay -->
+      <section id="gameover-overlay" class="overlay hidden">
+        <div class="panel">
+          <div class="eyebrow danger">ELIMINATED</div>
+          <h2 class="panel-title">ARENA FALLEN</h2>
+          <div class="summary-grid">
+            <div class="summary-card">
+              <span class="stat-label">FINAL SCORE</span>
+              <span id="final-score" class="summary-num">0</span>
+            </div>
+            <div class="summary-card">
+              <span class="stat-label">WAVE REACHED</span>
+              <span id="final-wave" class="summary-num">1</span>
+            </div>
+            <div class="summary-card">
+              <span class="stat-label">BEST CHAIN</span>
+              <span id="final-chain" class="summary-num">x0</span>
+            </div>
+            <div class="summary-card">
+              <span class="stat-label">ENEMIES SLAIN</span>
+              <span id="final-kills" class="summary-num">0</span>
+            </div>
+          </div>
+          <button id="restart-btn" class="primary-btn">PLAY AGAIN</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="js/constants.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/particles.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/enemy.js"></script>
+  <script src="js/arena.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

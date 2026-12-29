@@ -17,14 +17,35 @@
       this.spawnCooldown = 0;
       this.orbs = [];
       this.obstacles = [];
+      this.pulses = [];
       this.theme = C.LEVELS[0].theme;
+      this.bgCache = document.createElement('canvas');
+      this.bgCache.width = C.ARENA_WIDTH;
+      this.bgCache.height = C.ARENA_HEIGHT;
+      this.bgDirty = true;
     }
 
     reset() {
       this.level = 1;
       this.pendingSpawns.length = 0;
       this.orbs.length = 0;
+      this.pulses.length = 0;
       this.queueLevel(1);
+    }
+
+    triggerPulse(x, y, color, maxRadius = 420) {
+      if (this.pulses.length >= 6) {
+        this.pulses.shift();
+      }
+      this.pulses.push({
+        x,
+        y,
+        radius: 16,
+        maxRadius,
+        color,
+        life: 0.55,
+        maxLife: 0.55,
+      });
     }
 
     queueLevel(levelNum) {
@@ -84,6 +105,7 @@
 
       this.pendingSpawns = list;
       this.spawnCooldown = 0.35;
+      this.bgDirty = true;
     }
 
     getRemainingCount(enemies) {
@@ -117,6 +139,17 @@
         orb.pulse += dt * 5;
         if (orb.life <= 0) {
           this.orbs.splice(i, 1);
+        }
+      }
+
+      // Update arena pulse waves
+      for (let i = this.pulses.length - 1; i >= 0; i--) {
+        const p = this.pulses[i];
+        p.life -= dt;
+        const progress = 1 - Math.max(0, p.life / p.maxLife);
+        p.radius = 16 + (p.maxRadius - 16) * (1 - Math.pow(1 - progress, 2));
+        if (p.life <= 0) {
+          this.pulses.splice(i, 1);
         }
       }
     }
@@ -216,83 +249,109 @@
       }
     }
 
-    drawBackground(ctx) {
+    rebuildBackgroundCache() {
+      const bctx = this.bgCache.getContext('2d');
       const theme = this.theme || C.LEVELS[0].theme;
-      ctx.fillStyle = theme.bg;
-      ctx.fillRect(0, 0, C.ARENA_WIDTH, C.ARENA_HEIGHT);
+      bctx.fillStyle = theme.bg;
+      bctx.fillRect(0, 0, C.ARENA_WIDTH, C.ARENA_HEIGHT);
 
       const cell = theme.pattern === 'heavy' ? 56 : 40;
-      ctx.lineWidth = theme.pattern === 'heavy' ? 1.5 : 1;
+      bctx.lineWidth = theme.pattern === 'heavy' ? 1.5 : 1;
 
       for (let x = 0; x <= C.ARENA_WIDTH; x += cell) {
-        ctx.strokeStyle = x % (cell * 4) === 0 ? theme.gridAccent : theme.grid;
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, C.ARENA_HEIGHT);
-        ctx.stroke();
+        bctx.strokeStyle = x % (cell * 4) === 0 ? theme.gridAccent : theme.grid;
+        bctx.beginPath();
+        bctx.moveTo(x, 0);
+        bctx.lineTo(x, C.ARENA_HEIGHT);
+        bctx.stroke();
       }
       for (let y = 0; y <= C.ARENA_HEIGHT; y += cell) {
-        ctx.strokeStyle = y % (cell * 4) === 0 ? theme.gridAccent : theme.grid;
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(C.ARENA_WIDTH, y);
-        ctx.stroke();
+        bctx.strokeStyle = y % (cell * 4) === 0 ? theme.gridAccent : theme.grid;
+        bctx.beginPath();
+        bctx.moveTo(0, y);
+        bctx.lineTo(C.ARENA_WIDTH, y);
+        bctx.stroke();
       }
 
       // Level-specific geometric accents
       if (theme.pattern === 'diamond') {
-        ctx.strokeStyle = theme.grid;
-        ctx.lineWidth = 1;
+        bctx.strokeStyle = theme.grid;
+        bctx.lineWidth = 1;
         const step = 120;
         for (let x = -C.ARENA_HEIGHT; x < C.ARENA_WIDTH + C.ARENA_HEIGHT; x += step) {
-          ctx.beginPath();
-          ctx.moveTo(x, 0);
-          ctx.lineTo(x + C.ARENA_HEIGHT, C.ARENA_HEIGHT);
-          ctx.stroke();
+          bctx.beginPath();
+          bctx.moveTo(x, 0);
+          bctx.lineTo(x + C.ARENA_HEIGHT, C.ARENA_HEIGHT);
+          bctx.stroke();
         }
       } else if (theme.pattern === 'cross') {
-        ctx.strokeStyle = theme.gridAccent;
-        ctx.lineWidth = 1.2;
+        bctx.strokeStyle = theme.gridAccent;
+        bctx.lineWidth = 1.2;
         for (let x = 160; x < C.ARENA_WIDTH; x += 160) {
           for (let y = 160; y < C.ARENA_HEIGHT; y += 160) {
-            ctx.beginPath();
-            ctx.moveTo(x - 8, y);
-            ctx.lineTo(x + 8, y);
-            ctx.moveTo(x, y - 8);
-            ctx.lineTo(x, y + 8);
-            ctx.stroke();
+            bctx.beginPath();
+            bctx.moveTo(x - 8, y);
+            bctx.lineTo(x + 8, y);
+            bctx.moveTo(x, y - 8);
+            bctx.lineTo(x, y + 8);
+            bctx.stroke();
           }
         }
       } else if (theme.pattern === 'overdrive') {
-        ctx.strokeStyle = theme.gridAccent;
-        ctx.lineWidth = 1.5;
+        bctx.strokeStyle = theme.gridAccent;
+        bctx.lineWidth = 1.5;
         for (const r of [120, 240, 360]) {
-          ctx.beginPath();
-          ctx.arc(C.ARENA_WIDTH / 2, C.ARENA_HEIGHT / 2, r, 0, Math.PI * 2);
-          ctx.stroke();
+          bctx.beginPath();
+          bctx.arc(C.ARENA_WIDTH / 2, C.ARENA_HEIGHT / 2, r, 0, Math.PI * 2);
+          bctx.stroke();
         }
       }
 
       // Center poker suit watermark
       if (theme.suit) {
-        ctx.save();
-        ctx.font = '900 130px "Segoe UI", serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillStyle = theme.grid;
-        ctx.fillText(theme.suit, C.ARENA_WIDTH / 2, C.ARENA_HEIGHT / 2);
-        ctx.restore();
+        bctx.save();
+        bctx.font = '900 130px "Segoe UI", serif';
+        bctx.textAlign = 'center';
+        bctx.textBaseline = 'middle';
+        bctx.fillStyle = theme.grid;
+        bctx.fillText(theme.suit, C.ARENA_WIDTH / 2, C.ARENA_HEIGHT / 2);
+        bctx.restore();
       }
 
       // Arena perimeter border
-      ctx.strokeStyle = theme.border;
-      ctx.lineWidth = theme.pattern === 'heavy' || theme.pattern === 'overdrive' ? 3 : 2;
-      ctx.strokeRect(
+      bctx.strokeStyle = theme.border;
+      bctx.lineWidth = theme.pattern === 'heavy' || theme.pattern === 'overdrive' ? 3 : 2;
+      bctx.strokeRect(
         C.WALL_PADDING,
         C.WALL_PADDING,
         C.ARENA_WIDTH - C.WALL_PADDING * 2,
         C.ARENA_HEIGHT - C.WALL_PADDING * 2
       );
+      this.bgDirty = false;
+    }
+
+    drawBackground(ctx) {
+      if (this.bgDirty) {
+        this.rebuildBackgroundCache();
+      }
+      ctx.drawImage(this.bgCache, 0, 0);
+
+      // Draw active arena pulse rings
+      if (this.pulses.length > 0) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < this.pulses.length; i++) {
+          const p = this.pulses[i];
+          const ratio = Math.max(0, p.life / p.maxLife);
+          ctx.globalAlpha = ratio * 0.45;
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = 3 * ratio + 1;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
     }
 
     drawOrbs(ctx) {

@@ -86,44 +86,94 @@
     }
   }
 
+  const hudCache = {
+    hp: -1,
+    score: '',
+    wave: '',
+    foes: '',
+    best: '',
+    dashWidth: '',
+    dashStatus: '',
+    chain: -1,
+  };
+
   function updateHUD() {
-    const pips = healthBarEl.children;
-    for (let i = 0; i < pips.length; i++) {
-      pips[i].classList.toggle('empty', i >= player.hp);
+    if (hudCache.hp !== player.hp) {
+      hudCache.hp = player.hp;
+      const pips = healthBarEl.children;
+      for (let i = 0; i < pips.length; i++) {
+        pips[i].classList.toggle('empty', i >= player.hp);
+      }
     }
 
     const dashRatio = player.getDashReadyRatio();
-    dashMeterEl.style.width = `${Math.round(dashRatio * 100)}%`;
+    const dashPct = `${Math.round(dashRatio * 100)}%`;
+    if (hudCache.dashWidth !== dashPct) {
+      hudCache.dashWidth = dashPct;
+      dashMeterEl.style.width = dashPct;
+    }
     const isReady = dashRatio >= 0.999;
     dashMeterEl.classList.toggle('cooldown', !isReady);
 
-    if (player.isDashing) {
-      dashStatusEl.textContent = 'DASHING';
-      dashStatusEl.style.color = '#ffffff';
-    } else if (isReady) {
-      dashStatusEl.textContent = player.isPoweredDash() ? 'CHAIN POWERED' : 'READY';
-      dashStatusEl.style.color = player.isPoweredDash() ? C.COLORS.playerPowered : C.COLORS.player;
-    } else {
-      dashStatusEl.textContent = `${player.dashCooldown.toFixed(2)}s`;
-      dashStatusEl.style.color = '#8ea3c7';
+    const statusText = player.isDashing
+      ? 'DASHING'
+      : isReady
+        ? player.isPoweredDash()
+          ? 'CHAIN POWERED'
+          : 'READY'
+        : `${player.dashCooldown.toFixed(2)}s`;
+
+    if (hudCache.dashStatus !== statusText) {
+      hudCache.dashStatus = statusText;
+      dashStatusEl.textContent = statusText;
+      dashStatusEl.style.color = player.isDashing
+        ? '#ffffff'
+        : isReady
+          ? player.isPoweredDash()
+            ? C.COLORS.playerPowered
+            : C.COLORS.player
+          : '#c2a8d8';
     }
 
-    scoreValueEl.textContent = score.toLocaleString();
-    waveValueEl.textContent =
+    const scoreStr = score.toLocaleString();
+    if (hudCache.score !== scoreStr) {
+      hudCache.score = scoreStr;
+      scoreValueEl.textContent = scoreStr;
+    }
+
+    const waveStr =
       arena.level <= C.TOTAL_CAMPAIGN_LEVELS
         ? `${arena.level} / ${C.TOTAL_CAMPAIGN_LEVELS}`
         : `${arena.level}`;
-    foesValueEl.textContent = String(arena.getRemainingCount(enemies));
-    bestValueEl.textContent = bestScore.toLocaleString();
+    if (hudCache.wave !== waveStr) {
+      hudCache.wave = waveStr;
+      waveValueEl.textContent = waveStr;
+    }
+
+    const foesStr = String(arena.getRemainingCount(enemies));
+    if (hudCache.foes !== foesStr) {
+      hudCache.foes = foesStr;
+      foesValueEl.textContent = foesStr;
+    }
+
+    const bestStr = bestScore.toLocaleString();
+    if (hudCache.best !== bestStr) {
+      hudCache.best = bestStr;
+      bestValueEl.textContent = bestStr;
+    }
 
     if (player.chainCount > 0) {
       chainBadgeEl.classList.remove('hidden');
-      chainValueEl.textContent = `x${player.chainCount}`;
+      if (hudCache.chain !== player.chainCount) {
+        hudCache.chain = player.chainCount;
+        chainValueEl.textContent = `x${player.chainCount}`;
+      }
       const timerRatio = Math.max(0, player.chainTimer / C.CHAIN_WINDOW);
       chainTimerFillEl.style.width = `${Math.round(timerRatio * 100)}%`;
       chainBadgeEl.classList.toggle('pop', player.comboPopTimer > 0.1);
       chainBadgeEl.classList.toggle('frenzy', player.chainCount >= 4);
-    } else {
+    } else if (hudCache.chain !== 0) {
+      hudCache.chain = 0;
       chainBadgeEl.classList.add('hidden');
       chainBadgeEl.classList.remove('pop', 'frenzy');
     }
@@ -183,6 +233,7 @@
       1.3
     );
 
+    arena.triggerPulse(C.ARENA_WIDTH / 2, C.ARENA_HEIGHT / 2, '#00f5d4', 600);
     if (completedLevel === C.TOTAL_CAMPAIGN_LEVELS) {
       state = 'victory';
       victoryScoreEl.textContent = score.toLocaleString();
@@ -296,6 +347,8 @@
           score += C.PERFECT_BONUS;
           sound.playTiming('perfect');
           particles.spawnPerfectFlash(enemy.x, enemy.y);
+          particles.spawnImpactSparks(enemy.x, enemy.y, player.dashDirX, player.dashDirY, '#00f5d4', 14);
+          arena.triggerPulse(enemy.x, enemy.y, '#ff4ecd', 340);
           particles.spawnText(player.x, player.y - 28, `PERFECT! +${C.PERFECT_BONUS}`, '#ffbe3d', 1.3);
           timingBanner = { text: 'PERFECT', color: '#ffbe3d', timer: 0.75, maxTimer: 0.75 };
           hitStopTimer = 0.045;
@@ -358,8 +411,15 @@
             player.dashDirY,
             enemy.radius
           );
-          particles.spawnBurst(enemy.x, enemy.y, enemy.color, 16, 290, 3.8);
-          particles.spawnRing(enemy.x, enemy.y, enemy.color, 46, 2.5);
+          particles.spawnDefeatExplosion(enemy.x, enemy.y, enemy.color, enemy.radius);
+          particles.spawnImpactSparks(
+            enemy.x,
+            enemy.y,
+            player.dashDirX,
+            player.dashDirY,
+            C.COLORS.player,
+            10
+          );
           const label = chain >= 2 ? `CHAIN x${chain}! +${pts}` : `+${pts}`;
           const labelColor =
             chain >= 4 ? '#ff2e88' : chain >= C.POWERED_CHAIN_THRESHOLD ? C.COLORS.playerPowered : '#ffffff';
@@ -368,11 +428,14 @@
           // Chain tier milestone rewards
           if (chain === 3) {
             score += 100;
+            arena.triggerPulse(player.x, player.y, '#00f5d4', 300);
             particles.spawnText(player.x, player.y - 38, 'FRENZY! +100', '#ffbe3d', 1.15);
           } else if (chain === 4) {
             score += 150;
+            arena.triggerPulse(player.x, player.y, '#ff4ecd', 360);
             particles.spawnText(player.x, player.y - 38, 'HYPER SPEED! +150', '#ff2e88', 1.2);
           } else if (chain > 0 && chain % 5 === 0) {
+            arena.triggerPulse(player.x, player.y, '#00f5d4', 520);
             particles.spawnMilestoneStarburst(player.x, player.y, '#ffbe3d');
             if (player.heal(1)) {
               sound.playHeal();
@@ -402,6 +465,7 @@
           enemy.vx *= 0.25;
           enemy.vy *= 0.25;
           particles.spawnBurst(enemy.x, enemy.y, '#e0b3ff', 12, 180, 3);
+          particles.spawnImpactSparks(enemy.x, enemy.y, player.dashDirX, player.dashDirY, '#ffffff', 12);
           particles.spawnText(enemy.x, enemy.y - 14, 'ARMOR CRACKED', '#e0b3ff', 0.95);
           addShake(4, 0.1);
         }
@@ -411,7 +475,9 @@
         if (player.takeDamage(1)) {
           sound.playHurt();
           hurtFlashTimer = 0.25;
+          arena.triggerPulse(player.x, player.y, C.COLORS.playerHurt, 280);
           particles.spawnBurst(player.x, player.y, C.COLORS.playerHurt, 20, 260, 4);
+          particles.spawnImpactSparks(player.x, player.y, player.x - enemy.x, player.y - enemy.y, '#ff3b5c', 12);
           particles.spawnRing(player.x, player.y, C.COLORS.playerHurt, 56, 3);
           particles.spawnText(player.x, player.y - 14, '-1 HP', C.COLORS.playerHurt, 1.15);
           if (hadChain >= 2) {

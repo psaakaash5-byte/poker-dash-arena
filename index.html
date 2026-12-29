@@ -105,7 +105,42 @@
             <div class="tip"><span class="dot red"></span> Watch for red Lancer laser telegraphs and sidestep or counter-dash!</div>
           </div>
 
-          <button id="start-btn" class="primary-btn">ENTER ARENA</button>
+          <div class="btn-row">
+            <button id="start-btn" class="primary-btn">ENTER ARENA</button>
+            <button id="tutorial-btn" class="secondary-btn">HOW TO PLAY</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tutorial Overlay -->
+      <section id="tutorial-overlay" class="overlay hidden">
+        <div class="panel tutorial-panel">
+          <div class="eyebrow">FIELD MANUAL • LEONIDA COLOSSEUM</div>
+          <h2 class="panel-title">HOW TO PLAY</h2>
+
+          <div class="tutorial-grid">
+            <div class="tutorial-card">
+              <div class="tutorial-head">⚡ TIMED DASH &amp; IMMUNITY</div>
+              <p>Move with <kbd>WASD</kbd> or <kbd>Arrows</kbd>. Press <kbd>SPACE</kbd> for a high-speed dash that slices cleanly through enemies with brief damage immunity.</p>
+            </div>
+            <div class="tutorial-card">
+              <div class="tutorial-head">🔥 CHAIN COMBOS (x2, x3, x4+)</div>
+              <p>Dash kills reset your cooldown immediately. Keep chaining before the timer runs out for speed boosts, shockwaves, and milestone heals at x5!</p>
+            </div>
+            <div class="tutorial-card">
+              <div class="tutorial-head">🎯 PERFECT TIMING</div>
+              <p>Dash at point-blank range (gold reticle) or counter a Lancer's laser telegraph for <strong>PERFECT</strong>, <strong>GREAT</strong>, or <strong>GOOD</strong> score bonuses.</p>
+            </div>
+            <div class="tutorial-card">
+              <div class="tutorial-head">🛡️ ENEMY POWERS &amp; UPGRADES</div>
+              <p>High-tier Lancers &amp; Armored foes spawn with a countdown. Armored foes require 2 hits—or 1 hit from a <strong>Chain x2+</strong> or <strong>Perfect</strong> dash. Draft 1 of 3 powerups after every level!</p>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button id="tutorial-start-btn" class="primary-btn">ENTER ARENA</button>
+            <button id="tutorial-back-btn" class="secondary-btn">BACK</button>
+          </div>
         </div>
       </section>
 

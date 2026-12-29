@@ -20,6 +20,7 @@
   const chainTimerFillEl = document.getElementById('chain-timer-fill');
 
   const startOverlay = document.getElementById('start-overlay');
+  const tutorialOverlay = document.getElementById('tutorial-overlay');
   const pauseOverlay = document.getElementById('pause-overlay');
   const gameoverOverlay = document.getElementById('gameover-overlay');
   const victoryOverlay = document.getElementById('victory-overlay');
@@ -36,6 +37,9 @@
   const victoryChainEl = document.getElementById('victory-chain');
 
   const startBtn = document.getElementById('start-btn');
+  const tutorialBtn = document.getElementById('tutorial-btn');
+  const tutorialStartBtn = document.getElementById('tutorial-start-btn');
+  const tutorialBackBtn = document.getElementById('tutorial-back-btn');
   const resumeBtn = document.getElementById('resume-btn');
   const restartPauseBtn = document.getElementById('restart-pause-btn');
   const restartBtn = document.getElementById('restart-btn');
@@ -228,11 +232,22 @@
     }
   }
 
+  function openTutorial() {
+    startOverlay.classList.add('hidden');
+    tutorialOverlay.classList.remove('hidden');
+  }
+
+  function closeTutorial() {
+    tutorialOverlay.classList.add('hidden');
+    startOverlay.classList.remove('hidden');
+  }
+
   function beginWithIntro() {
     sound.init();
     sound.startBGM();
     state = 'intro';
     startOverlay.classList.add('hidden');
+    tutorialOverlay.classList.add('hidden');
     sound.playIntro();
     intro.start(() => {
       startGame();
@@ -922,6 +937,9 @@
   });
 
   startBtn.addEventListener('click', beginWithIntro);
+  if (tutorialBtn) tutorialBtn.addEventListener('click', openTutorial);
+  if (tutorialStartBtn) tutorialStartBtn.addEventListener('click', beginWithIntro);
+  if (tutorialBackBtn) tutorialBackBtn.addEventListener('click', closeTutorial);
   resumeBtn.addEventListener('click', togglePause);
   restartPauseBtn.addEventListener('click', startGame);
   restartBtn.addEventListener('click', startGame);

@@ -27,6 +27,7 @@
       this.spawnTimer = C.SPAWN_TELEGRAPH_TIME;
       this.active = false;
       this.hitFlash = 0;
+      this.inPerfectWindow = false;
 
       // AI state
       this.orbitSign = Math.random() < 0.5 ? 1 : -1;
@@ -77,6 +78,11 @@
       } else {
         this.updateChaser(dt, player, sepX, sepY);
       }
+
+      const distToPlayer = Math.hypot(player.x - this.x, player.y - this.y);
+      this.inPerfectWindow =
+        distToPlayer <= C.PERFECT_DANGER_RADIUS + this.radius + player.radius ||
+        (this.type === 'lancer' && (this.aiState === 'telegraph' || this.aiState === 'lunge'));
 
       this.x += this.vx * dt;
       this.y += this.vy * dt;
@@ -293,6 +299,17 @@
       }
 
       ctx.save();
+
+      // Subtle golden timing reticle when active enemy is in Perfect Dash window
+      if (this.inPerfectWindow) {
+        ctx.strokeStyle = 'rgba(255, 190, 61, 0.55)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius + 8, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
 
       // Lancer telegraph laser line
       if (this.type === 'lancer' && this.aiState === 'telegraph') {

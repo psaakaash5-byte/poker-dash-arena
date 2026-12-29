@@ -25,8 +25,13 @@
     DASH_END_GRACE: 0.08, // brief post-dash immunity/exit grace
 
     // Perfect Timing & Multi-Pass
-    PERFECT_DANGER_RADIUS: 68, // close-call intercept radius
-    PERFECT_BONUS: 200,
+    PERFECT_DANGER_RADIUS: 56, // point-blank perfect intercept radius
+    GREAT_RADIUS: 90,
+    PERFECT_TIME_WINDOW: 0.048, // first 48ms of dash
+    GREAT_TIME_WINDOW: 0.095, // 48ms - 95ms of dash
+    PERFECT_BONUS: 250,
+    GREAT_BONUS: 120,
+    GOOD_BONUS: 50,
     MULTI_PASS_BONUS: 150,
 
     // Chain Combo

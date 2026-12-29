@@ -25,6 +25,7 @@
       // Dash state
       this.isDashing = false;
       this.dashTimer = 0;
+      this.dashElapsed = 0;
       this.dashGraceTimer = 0;
       this.dashCooldown = 0;
       this.dashBufferTimer = 0;
@@ -54,6 +55,7 @@
       this.facingY = 0;
       this.isDashing = false;
       this.dashTimer = 0;
+      this.dashElapsed = 0;
       this.dashGraceTimer = 0;
       this.dashCooldown = 0;
       this.dashBufferTimer = 0;
@@ -155,6 +157,7 @@
 
       if (this.isDashing) {
         this.dashTimer -= dt;
+        this.dashElapsed += dt;
         this.vx = this.dashDirX * C.DASH_SPEED;
         this.vy = this.dashDirY * C.DASH_SPEED;
 
@@ -237,6 +240,7 @@
     startDash(dirX, dirY, particles, sound) {
       this.isDashing = true;
       this.dashTimer = C.DASH_DURATION;
+      this.dashElapsed = 0;
       this.dashCooldown = C.DASH_COOLDOWN;
       this.dashBufferTimer = 0;
       this.dashDirX = dirX;

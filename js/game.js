@@ -57,6 +57,7 @@
   let shakeMagnitude = 0;
   let hitStopTimer = 0;
   let hurtFlashTimer = 0;
+  let timingBanner = null; // { text, color, timer, maxTimer }
   let lastTime = 0;
 
   const input = {
@@ -134,6 +135,7 @@
     shakeTimer = 0;
     hitStopTimer = 0;
     hurtFlashTimer = 0;
+    timingBanner = null;
     enemies = [];
     particles.clear();
     player.reset(C.ARENA_WIDTH / 2, C.ARENA_HEIGHT / 2);
@@ -261,20 +263,43 @@
         player.enemiesHitThisDash.add(enemy.id);
         player.passesThisDash += 1;
 
-        // Detect Perfect Timing: counter-dashing a telegraphing/lunging Lancer or close-call intercept
+        // Evaluate Dash Timing Accuracy: PERFECT / GREAT / GOOD
         const distAtPass = Math.hypot(player.prevX - enemy.x, player.prevY - enemy.y);
-        const isLancerCounter =
-          enemy.type === 'lancer' && (enemy.aiState === 'telegraph' || enemy.aiState === 'lunge');
-        const isCloseCall = distAtPass <= C.PERFECT_DANGER_RADIUS;
+        let grade = 'good';
+        if (enemy.inPerfectWindow || player.dashElapsed <= C.PERFECT_TIME_WINDOW) {
+          grade = 'perfect';
+        } else if (
+          distAtPass <= C.GREAT_RADIUS + enemy.radius + player.radius ||
+          player.dashElapsed <= C.GREAT_TIME_WINDOW
+        ) {
+          grade = 'great';
+        }
 
-        if (!player.perfectDashActive && (isLancerCounter || isCloseCall)) {
+        if (grade === 'perfect') {
           player.perfectDashActive = true;
           score += C.PERFECT_BONUS;
-          sound.playPerfect();
+          sound.playTiming('perfect');
           particles.spawnPerfectFlash(enemy.x, enemy.y);
-          particles.spawnText(player.x, player.y - 26, `PERFECT! +${C.PERFECT_BONUS}`, '#ffbe3d', 1.25);
+          particles.spawnText(player.x, player.y - 28, `PERFECT! +${C.PERFECT_BONUS}`, '#ffbe3d', 1.3);
+          timingBanner = { text: 'PERFECT', color: '#ffbe3d', timer: 0.75, maxTimer: 0.75 };
           hitStopTimer = 0.045;
-          addShake(7.5, 0.14);
+          addShake(8, 0.14);
+        } else if (grade === 'great') {
+          score += C.GREAT_BONUS;
+          sound.playTiming('great');
+          particles.spawnRing(enemy.x, enemy.y, '#2de2e6', 54, 2.5);
+          particles.spawnText(player.x, player.y - 26, `GREAT! +${C.GREAT_BONUS}`, '#2de2e6', 1.12);
+          if (!timingBanner || timingBanner.text !== 'PERFECT') {
+            timingBanner = { text: 'GREAT', color: '#2de2e6', timer: 0.6, maxTimer: 0.6 };
+          }
+          hitStopTimer = Math.max(hitStopTimer, 0.025);
+        } else {
+          score += C.GOOD_BONUS;
+          sound.playTiming('good');
+          particles.spawnText(player.x, player.y - 24, `GOOD! +${C.GOOD_BONUS}`, '#a8e6cf', 0.98);
+          if (!timingBanner) {
+            timingBanner = { text: 'GOOD', color: '#a8e6cf', timer: 0.5, maxTimer: 0.5 };
+          }
         }
 
         const damage = player.isPoweredDash() || player.perfectDashActive ? 2 : 1;
@@ -391,6 +416,11 @@
       hurtFlashTimer = Math.max(0, hurtFlashTimer - dt);
     }
 
+    if (timingBanner) {
+      timingBanner.timer -= dt;
+      if (timingBanner.timer <= 0) timingBanner = null;
+    }
+
     if (shakeTimer > 0) {
       shakeTimer = Math.max(0, shakeTimer - dt);
       if (shakeTimer === 0) shakeMagnitude = 0;
@@ -432,8 +462,26 @@
 
     player.draw(ctx);
     arena.drawLevelBanner(ctx);
+    drawTimingBanner(ctx);
     drawDynamicCombo(ctx);
     drawHurtVignette(ctx);
+    ctx.restore();
+  }
+
+  function drawTimingBanner(ctx) {
+    if (!timingBanner) return;
+    const progress = timingBanner.timer / timingBanner.maxTimer;
+    const scale = progress > 0.8 ? 1 + (1 - progress) * 1.1 : 1;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, progress * 1.8);
+    ctx.translate(C.ARENA_WIDTH / 2, 42);
+    ctx.scale(scale, scale);
+    ctx.textAlign = 'center';
+    ctx.font = '900 22px "Cascadia Code", Consolas, monospace';
+    ctx.shadowBlur = 14;
+    ctx.shadowColor = timingBanner.color;
+    ctx.fillStyle = timingBanner.color;
+    ctx.fillText(timingBanner.text, 0, 0);
     ctx.restore();
   }
 

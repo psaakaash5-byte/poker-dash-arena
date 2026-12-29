@@ -62,11 +62,12 @@
 
       ctx.save();
 
-      // Luxury Obsidian & Gold Sky
+      // GTA 6 / Vice City Twilight Sky
       const sky = ctx.createLinearGradient(0, 0, 0, H);
-      sky.addColorStop(0, '#050507');
-      sky.addColorStop(0.52, '#17120a');
-      sky.addColorStop(1, '#060608');
+      sky.addColorStop(0, '#0b041c');
+      sky.addColorStop(0.46, '#2d104a');
+      sky.addColorStop(0.75, '#591752');
+      sky.addColorStop(1, '#0c081c');
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, W, H);
 
@@ -105,7 +106,7 @@
 
         if (t - this.zoomInEnd < 0.28) {
           const flashAlpha = (1 - (t - this.zoomInEnd) / 0.28) * 0.55;
-          ctx.fillStyle = `rgba(245, 208, 97, ${flashAlpha})`;
+          ctx.fillStyle = `rgba(255, 78, 205, ${flashAlpha})`;
           ctx.fillRect(0, 0, W, H);
         }
 
@@ -143,18 +144,19 @@
     drawGoldSun(ctx, cx, cy, r) {
       ctx.save();
       const grad = ctx.createLinearGradient(cx, cy - r, cx, cy + r);
-      grad.addColorStop(0, '#fff2b2');
-      grad.addColorStop(0.5, '#f5d061');
-      grad.addColorStop(1, '#8c6514');
+      grad.addColorStop(0, '#ffe39f');
+      grad.addColorStop(0.45, '#ff7b54');
+      grad.addColorStop(0.85, '#ff4ecd');
+      grad.addColorStop(1, '#7b2cbf');
       ctx.fillStyle = grad;
-      ctx.shadowBlur = 32;
-      ctx.shadowColor = 'rgba(212, 175, 55, 0.55)';
+      ctx.shadowBlur = 36;
+      ctx.shadowColor = 'rgba(255, 78, 205, 0.65)';
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.shadowBlur = 0;
-      ctx.fillStyle = '#120e07';
+      ctx.fillStyle = '#2d104a';
       for (let i = 0; i < 5; i++) {
         const sy = cy + 12 + i * (r * 0.16);
         const sh = 3 + i * 2.2;
@@ -165,7 +167,7 @@
 
     drawPerspectiveGrid(ctx, W, H, t) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(212, 175, 55, 0.25)';
+      ctx.strokeStyle = 'rgba(0, 245, 212, 0.32)';
       ctx.lineWidth = 1.4;
       const horizonY = 44;
       const bottomY = H / 2 + 40;
@@ -277,41 +279,42 @@
       ctx.save();
       ctx.textAlign = 'center';
 
-      // Black & Gold Luxury Frame
-      ctx.fillStyle = 'rgba(8, 7, 10, 0.85)';
+      // GTA 6 Vice Neon Frame
+      ctx.fillStyle = 'rgba(14, 7, 28, 0.85)';
       ctx.fillRect(-275, -82, 550, 164);
 
-      ctx.strokeStyle = '#d4af37';
+      ctx.strokeStyle = '#00f5d4';
       ctx.lineWidth = 3;
       ctx.shadowBlur = 26;
-      ctx.shadowColor = 'rgba(212, 175, 55, 0.65)';
+      ctx.shadowColor = 'rgba(0, 245, 212, 0.65)';
       ctx.strokeRect(-275, -82, 550, 164);
 
       ctx.shadowBlur = 0;
-      ctx.strokeStyle = 'rgba(245, 208, 97, 0.35)';
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(255, 78, 205, 0.55)';
+      ctx.lineWidth = 1.5;
       ctx.strokeRect(-265, -72, 530, 144);
 
-      // Gold metallic title
+      // Vice Sunset Gradient Title
       const textGrad = ctx.createLinearGradient(0, -35, 0, 30);
-      textGrad.addColorStop(0, '#fff6d1');
-      textGrad.addColorStop(0.5, '#f5d061');
-      textGrad.addColorStop(1, '#a8821d');
+      textGrad.addColorStop(0, '#fff5fb');
+      textGrad.addColorStop(0.42, '#00f5d4');
+      textGrad.addColorStop(0.75, '#ff4ecd');
+      textGrad.addColorStop(1, '#ff9a52');
 
       ctx.font = '900 64px "Segoe UI", system-ui, sans-serif';
-      ctx.fillStyle = '#000000';
+      ctx.fillStyle = '#0a0414';
       ctx.fillText('DASH ARENA', 4, 18);
 
-      ctx.shadowColor = 'rgba(245, 208, 97, 0.65)';
-      ctx.shadowBlur = 22;
+      ctx.shadowColor = 'rgba(255, 78, 205, 0.7)';
+      ctx.shadowBlur = 24;
       ctx.fillStyle = textGrad;
       ctx.fillText('DASH ARENA', 0, 14);
 
       if (progress > 0.35) {
         ctx.shadowBlur = 0;
         ctx.font = '800 14px "Cascadia Code", Consolas, monospace';
-        ctx.fillStyle = '#d4af37';
-        ctx.fillText('♠  ♥  POKER EDITION  •  HIGH STAKES  ♦  ♣', 0, 50);
+        ctx.fillStyle = '#ff9a52';
+        ctx.fillText('♠  ♥  LEONIDA VICE EDITION  ♦  ♣', 0, 50);
       }
       ctx.restore();
     }

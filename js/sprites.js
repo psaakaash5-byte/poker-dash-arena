@@ -25,13 +25,13 @@
       idle: createSheet(4, (ctx, i) => {
         const bob = Math.sin((i / 4) * Math.PI * 2) * 1.8;
         ctx.translate(0, bob);
-        // Gold aura
-        ctx.fillStyle = 'rgba(245, 208, 97, 0.16)';
+        // Vice Cyan aura
+        ctx.fillStyle = 'rgba(0, 245, 212, 0.18)';
         ctx.beginPath();
         ctx.arc(0, 0, 17, 0, Math.PI * 2);
         ctx.fill();
-        // Obsidian & Gold Ace body
-        ctx.fillStyle = '#f5d061';
+        // Vice Cyan body
+        ctx.fillStyle = '#00f5d4';
         ctx.beginPath();
         ctx.moveTo(18, 0);
         ctx.lineTo(-11, -13);
@@ -40,11 +40,11 @@
         ctx.closePath();
         ctx.fill();
         // Inner core
-        ctx.fillStyle = '#09080a';
+        ctx.fillStyle = '#120824';
         ctx.beginPath();
         ctx.arc(1, 0, 5, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = '#fff6d1';
+        ctx.fillStyle = '#fff5fb';
         ctx.beginPath();
         ctx.arc(2, 0, 2.5, 0, Math.PI * 2);
         ctx.fill();
@@ -55,8 +55,8 @@
         const stride = Math.sin(phase) * 5;
         const lean = Math.cos(phase) * 1.2;
 
-        // Animated thruster/cloak ribbons
-        ctx.strokeStyle = '#d4af37';
+        // Animated neon pink thruster/cloak ribbons
+        ctx.strokeStyle = '#ff4ecd';
         ctx.lineWidth = 3;
         ctx.lineCap = 'round';
         ctx.beginPath();
@@ -67,7 +67,7 @@
         ctx.stroke();
 
         // Main running body
-        ctx.fillStyle = '#f5d061';
+        ctx.fillStyle = '#00f5d4';
         ctx.beginPath();
         ctx.moveTo(19, 0);
         ctx.lineTo(-10, -12 + lean * 0.5);
@@ -77,7 +77,7 @@
         ctx.fill();
 
         // Core
-        ctx.fillStyle = '#fff6d1';
+        ctx.fillStyle = '#fff5fb';
         ctx.beginPath();
         ctx.arc(3, 0, 3.5, 0, Math.PI * 2);
         ctx.fill();
@@ -86,7 +86,7 @@
       dash: createSheet(4, (ctx, i) => {
         const flare = (i % 2 === 0 ? 1 : 0.8);
         // Supersonic gold-white lance silhouette
-        ctx.fillStyle = 'rgba(255, 242, 178, 0.35)';
+        ctx.fillStyle = 'rgba(255, 78, 205, 0.4)';
         ctx.beginPath();
         ctx.moveTo(24, 0);
         ctx.lineTo(-18 * flare, -14);
@@ -122,7 +122,7 @@
         const p = i / 5;
         ctx.globalAlpha = Math.max(0, 1 - p);
         const spread = p * 18;
-        ctx.fillStyle = i < 2 ? '#ffffff' : '#d4af37';
+        ctx.fillStyle = i < 2 ? '#ffffff' : '#ff4ecd';
         for (let k = 0; k < 6; k++) {
           const a = (Math.PI / 3) * k + p * 1.6;
           const dist = 4 + spread;

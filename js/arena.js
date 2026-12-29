@@ -23,6 +23,63 @@
       this.bgCache.width = C.ARENA_WIDTH;
       this.bgCache.height = C.ARENA_HEIGHT;
       this.bgDirty = true;
+
+      this.time = 0;
+      this.crowdExcitement = 0;
+      this.initColosseumDetails();
+    }
+
+    initColosseumDetails() {
+      // Populate spectators in the outer Colosseum stands (just outside WALL_PADDING)
+      this.crowd = [];
+      const W = C.ARENA_WIDTH;
+      const H = C.ARENA_HEIGHT;
+      const pad = C.WALL_PADDING;
+      const colors = ['#ff4ecd', '#00f5d4', '#ff9a52', '#fff5fb', '#c2a8d8'];
+
+      const addRow = (x1, y1, x2, y2, count) => {
+        for (let i = 0; i < count; i++) {
+          const t = (i + 0.5) / count;
+          this.crowd.push({
+            x: x1 + (x2 - x1) * t + (Math.random() - 0.5) * 4,
+            y: y1 + (y2 - y1) * t + (Math.random() - 0.5) * 3,
+            phase: Math.random() * Math.PI * 2,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            size: 2.1 + Math.random() * 1.1,
+          });
+        }
+      };
+
+      // Top & bottom stands
+      addRow(40, 7, W - 40, 7, 54);
+      addRow(40, H - 7, W - 40, H - 7, 54);
+      // Left & right stands
+      addRow(7, 36, 7, H - 36, 32);
+      addRow(W - 7, 36, W - 7, H - 36, 32);
+
+      // 6 Roman Braziers at corners & mid-flanks
+      this.braziers = [
+        { x: pad + 10, y: pad + 10 },
+        { x: W - pad - 10, y: pad + 10 },
+        { x: pad + 10, y: H - pad - 10 },
+        { x: W - pad - 10, y: H - pad - 10 },
+        { x: W / 2, y: pad + 6 },
+        { x: W / 2, y: H - pad - 6 },
+      ];
+
+      // Ambient drifting embers across the arena floor
+      this.embers = Array.from({ length: 24 }, () => ({
+        x: pad + Math.random() * (W - pad * 2),
+        y: pad + Math.random() * (H - pad * 2),
+        vx: 10 + Math.random() * 18,
+        vy: -8 - Math.random() * 16,
+        size: 1.2 + Math.random() * 1.6,
+        phase: Math.random() * Math.PI * 2,
+      }));
+    }
+
+    exciteCrowd(amount = 0.45) {
+      this.crowdExcitement = Math.min(1, this.crowdExcitement + amount);
     }
 
     reset() {
@@ -113,6 +170,21 @@
     }
 
     update(dt, player, enemies, sound, onLevelComplete) {
+      this.time += dt;
+      if (this.crowdExcitement > 0) {
+        this.crowdExcitement = Math.max(0, this.crowdExcitement - dt * 0.55);
+      }
+
+      // Drift ambient embers
+      const pad = C.WALL_PADDING;
+      for (let i = 0; i < this.embers.length; i++) {
+        const e = this.embers[i];
+        e.x += e.vx * dt;
+        e.y += e.vy * dt;
+        if (e.x > C.ARENA_WIDTH - pad) e.x = pad;
+        if (e.y < pad) e.y = C.ARENA_HEIGHT - pad;
+      }
+
       if (this.levelBannerTimer > 0) {
         this.levelBannerTimer = Math.max(0, this.levelBannerTimer - dt);
       }
@@ -307,6 +379,31 @@
         }
       }
 
+      // Center Colosseum rings & Roman radial spokes
+      bctx.save();
+      bctx.strokeStyle = theme.gridAccent;
+      bctx.lineWidth = 1.5;
+      bctx.beginPath();
+      bctx.ellipse(C.ARENA_WIDTH / 2, C.ARENA_HEIGHT / 2, 220, 140, 0, 0, Math.PI * 2);
+      bctx.stroke();
+      bctx.beginPath();
+      bctx.ellipse(C.ARENA_WIDTH / 2, C.ARENA_HEIGHT / 2, 430, 270, 0, 0, Math.PI * 2);
+      bctx.stroke();
+
+      // Gladiator Gate Archways (North, South, West, East)
+      bctx.fillStyle = theme.bg;
+      bctx.strokeStyle = theme.border;
+      bctx.lineWidth = 2;
+      const cx = C.ARENA_WIDTH / 2;
+      const cy = C.ARENA_HEIGHT / 2;
+      // Top & Bottom gates
+      bctx.strokeRect(cx - 46, 2, 92, C.WALL_PADDING);
+      bctx.strokeRect(cx - 46, C.ARENA_HEIGHT - C.WALL_PADDING - 2, 92, C.WALL_PADDING);
+      // Left & Right gates
+      bctx.strokeRect(2, cy - 42, C.WALL_PADDING, 84);
+      bctx.strokeRect(C.ARENA_WIDTH - C.WALL_PADDING - 2, cy - 42, C.WALL_PADDING, 84);
+      bctx.restore();
+
       // Center poker suit watermark
       if (theme.suit) {
         bctx.save();
@@ -336,10 +433,52 @@
       }
       ctx.drawImage(this.bgCache, 0, 0);
 
+      // Animated Roman Colosseum crowd in outer stands
+      const cheerSpeed = 3.5 + this.crowdExcitement * 12;
+      const cheerAmp = 1.2 + this.crowdExcitement * 3.8;
+      ctx.save();
+      for (let i = 0; i < this.crowd.length; i++) {
+        const s = this.crowd[i];
+        const jump = Math.abs(Math.sin(this.time * cheerSpeed + s.phase)) * cheerAmp;
+        ctx.globalAlpha = 0.48 + this.crowdExcitement * 0.45;
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y - jump, s.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Ambient floating embers
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < this.embers.length; i++) {
+        const e = this.embers[i];
+        const flicker = 0.25 + 0.35 * Math.sin(this.time * 4 + e.phase);
+        ctx.globalAlpha = flicker;
+        ctx.fillStyle = '#ff9a52';
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Blazing Roman Braziers with flickering torchlight
+      for (let i = 0; i < this.braziers.length; i++) {
+        const b = this.braziers[i];
+        const flick = 0.82 + 0.25 * Math.sin(this.time * 16 + i * 2.1);
+        // Warm glow halo
+        ctx.globalAlpha = 0.22 * flick + this.crowdExcitement * 0.12;
+        ctx.fillStyle = '#ff7b54';
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, 26 * flick, 0, Math.PI * 2);
+        ctx.fill();
+        // Inner flame core
+        ctx.globalAlpha = 0.9;
+        ctx.fillStyle = '#ffe39f';
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, 5.5 * flick, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       // Draw active arena pulse rings
       if (this.pulses.length > 0) {
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
         for (let i = 0; i < this.pulses.length; i++) {
           const p = this.pulses[i];
           const ratio = Math.max(0, p.life / p.maxLife);
@@ -350,8 +489,8 @@
           ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
           ctx.stroke();
         }
-        ctx.restore();
       }
+      ctx.restore();
     }
 
     drawOrbs(ctx) {

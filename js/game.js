@@ -234,6 +234,7 @@
     );
 
     arena.triggerPulse(C.ARENA_WIDTH / 2, C.ARENA_HEIGHT / 2, '#00f5d4', 600);
+    arena.exciteCrowd(1.0);
     if (completedLevel === C.TOTAL_CAMPAIGN_LEVELS) {
       state = 'victory';
       victoryScoreEl.textContent = score.toLocaleString();
@@ -349,6 +350,7 @@
           particles.spawnPerfectFlash(enemy.x, enemy.y);
           particles.spawnImpactSparks(enemy.x, enemy.y, player.dashDirX, player.dashDirY, '#00f5d4', 14);
           arena.triggerPulse(enemy.x, enemy.y, '#ff4ecd', 340);
+          arena.exciteCrowd(0.55);
           particles.spawnText(player.x, player.y - 28, `PERFECT! +${C.PERFECT_BONUS}`, '#ffbe3d', 1.3);
           timingBanner = { text: 'PERFECT', color: '#ffbe3d', timer: 0.75, maxTimer: 0.75 };
           hitStopTimer = 0.045;
@@ -403,6 +405,7 @@
           }
 
           sound.playKill(chain);
+          arena.exciteCrowd(0.28 + Math.min(0.4, chain * 0.08));
           particles.spawnDefeatShatter(
             enemy.x,
             enemy.y,

@@ -38,6 +38,7 @@
       // Chain combo state
       this.chainCount = 0;
       this.chainTimer = 0;
+      this.comboPopTimer = 0;
     }
 
     reset(x, y) {
@@ -61,6 +62,7 @@
       this.perfectDashActive = false;
       this.chainCount = 0;
       this.chainTimer = 0;
+      this.comboPopTimer = 0;
     }
 
     queueDash() {
@@ -86,6 +88,7 @@
       this.dashCooldown = Math.min(this.dashCooldown, C.DASH_KILL_COOLDOWN);
       this.chainCount += 1;
       this.chainTimer = C.CHAIN_WINDOW;
+      this.comboPopTimer = 0.22;
       return this.chainCount;
     }
 
@@ -96,6 +99,7 @@
       // Taking damage breaks active chain
       this.chainCount = 0;
       this.chainTimer = 0;
+      this.comboPopTimer = 0;
       return true;
     }
 
@@ -114,11 +118,17 @@
       if (this.dashBufferTimer > 0) this.dashBufferTimer = Math.max(0, this.dashBufferTimer - dt);
       if (this.dashGraceTimer > 0) this.dashGraceTimer = Math.max(0, this.dashGraceTimer - dt);
 
+      if (this.comboPopTimer > 0) this.comboPopTimer = Math.max(0, this.comboPopTimer - dt);
+
       if (this.chainCount > 0) {
         this.chainTimer -= dt;
         if (this.chainTimer <= 0) {
+          const expiredCount = this.chainCount;
           this.chainCount = 0;
           this.chainTimer = 0;
+          if (expiredCount >= 2 && particles) {
+            particles.spawnText(this.x, this.y - 22, `CHAIN x${expiredCount} ENDED`, '#8ea3c7', 0.9);
+          }
         }
       }
 
@@ -164,12 +174,18 @@
           // Crisp post-dash exit momentum
           this.vx = this.dashDirX * C.PLAYER_MOVE_SPEED * 0.8;
           this.vy = this.dashDirY * C.PLAYER_MOVE_SPEED * 0.8;
+          // x3+ Frenzy shockwave ring at dash endpoint
+          if (this.chainCount >= 3) {
+            const endColor = this.chainCount >= 4 ? '#ff2e88' : C.COLORS.playerPowered;
+            particles.spawnRing(this.x, this.y, endColor, 54, 2.5);
+          }
         }
       } else {
-        // Responsive top-down acceleration & friction
+        // Responsive top-down acceleration & friction (+10% speed at x4+ Hyper Chain)
+        const speedMult = this.chainCount >= 4 ? 1.1 : 1.0;
         if (moveLen > 0) {
-          const targetVx = moveX * C.PLAYER_MOVE_SPEED;
-          const targetVy = moveY * C.PLAYER_MOVE_SPEED;
+          const targetVx = moveX * C.PLAYER_MOVE_SPEED * speedMult;
+          const targetVy = moveY * C.PLAYER_MOVE_SPEED * speedMult;
           this.vx = approach(this.vx, targetVx, C.PLAYER_ACCEL * dt);
           this.vy = approach(this.vy, targetVy, C.PLAYER_ACCEL * dt);
         } else {
@@ -204,10 +220,17 @@
       }
 
       if (this.isDashing) {
-        const trailColor = this.perfectDashActive || this.isPoweredDash()
-          ? C.COLORS.playerPowered
-          : C.COLORS.player;
-        particles.spawnDashRibbon(this.prevX, this.prevY, this.x, this.y, trailColor, 20);
+        const trailColor =
+          this.chainCount >= 4
+            ? '#ff2e88'
+            : this.perfectDashActive || this.isPoweredDash()
+              ? C.COLORS.playerPowered
+              : C.COLORS.player;
+        const ribbonWidth = this.chainCount >= 3 ? 26 : 20;
+        particles.spawnDashRibbon(this.prevX, this.prevY, this.x, this.y, trailColor, ribbonWidth);
+        if (particles.spawnSpeedLine) {
+          particles.spawnSpeedLine(this.x, this.y, this.dashDirX, this.dashDirY, trailColor);
+        }
       }
     }
 

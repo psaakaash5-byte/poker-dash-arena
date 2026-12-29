@@ -103,6 +103,30 @@
       this.spawnBurst(x, y, '#ffbe3d', 16, 300, 3.8);
     }
 
+    spawnSpeedLine(x, y, dirX, dirY, color) {
+      const px = -dirY;
+      const py = dirX;
+      const offset = (Math.random() - 0.5) * 34;
+      const sx = x + px * offset;
+      const sy = y + py * offset;
+      const len = 18 + Math.random() * 18;
+      this.slashes.push({
+        x1: sx,
+        y1: sy,
+        x2: sx - dirX * len,
+        y2: sy - dirY * len,
+        color,
+        life: 0.14,
+        maxLife: 0.14,
+      });
+    }
+
+    spawnMilestoneStarburst(x, y, color) {
+      this.spawnRing(x, y, '#ffffff', 90, 4);
+      this.spawnRing(x, y, color, 66, 3);
+      this.spawnBurst(x, y, color, 24, 340, 4.2);
+    }
+
     spawnDefeatShatter(x, y, color, dirX, dirY, radius = 14) {
       // Crisp directional blade cut line across the defeated enemy
       const angle = Math.atan2(dirY, dirX);

@@ -56,6 +56,7 @@
   let shakeTimer = 0;
   let shakeMagnitude = 0;
   let hitStopTimer = 0;
+  let hurtFlashTimer = 0;
   let lastTime = 0;
 
   const input = {
@@ -116,8 +117,11 @@
       chainValueEl.textContent = `x${player.chainCount}`;
       const timerRatio = Math.max(0, player.chainTimer / C.CHAIN_WINDOW);
       chainTimerFillEl.style.width = `${Math.round(timerRatio * 100)}%`;
+      chainBadgeEl.classList.toggle('pop', player.comboPopTimer > 0.1);
+      chainBadgeEl.classList.toggle('frenzy', player.chainCount >= 4);
     } else {
       chainBadgeEl.classList.add('hidden');
+      chainBadgeEl.classList.remove('pop', 'frenzy');
     }
   }
 
@@ -129,6 +133,7 @@
     totalKills = 0;
     shakeTimer = 0;
     hitStopTimer = 0;
+    hurtFlashTimer = 0;
     enemies = [];
     particles.clear();
     player.reset(C.ARENA_WIDTH / 2, C.ARENA_HEIGHT / 2);
@@ -315,8 +320,27 @@
           particles.spawnBurst(enemy.x, enemy.y, enemy.color, 16, 290, 3.8);
           particles.spawnRing(enemy.x, enemy.y, enemy.color, 46, 2.5);
           const label = chain >= 2 ? `CHAIN x${chain}! +${pts}` : `+${pts}`;
-          const labelColor = chain >= C.POWERED_CHAIN_THRESHOLD ? C.COLORS.playerPowered : '#ffffff';
+          const labelColor =
+            chain >= 4 ? '#ff2e88' : chain >= C.POWERED_CHAIN_THRESHOLD ? C.COLORS.playerPowered : '#ffffff';
           particles.spawnText(enemy.x, enemy.y - 12, label, labelColor, chain >= 2 ? 1.15 : 0.95);
+
+          // Chain tier milestone rewards
+          if (chain === 3) {
+            score += 100;
+            particles.spawnText(player.x, player.y - 38, 'FRENZY! +100', '#ffbe3d', 1.15);
+          } else if (chain === 4) {
+            score += 150;
+            particles.spawnText(player.x, player.y - 38, 'HYPER SPEED! +150', '#ff2e88', 1.2);
+          } else if (chain > 0 && chain % 5 === 0) {
+            particles.spawnMilestoneStarburst(player.x, player.y, '#ffbe3d');
+            if (player.heal(1)) {
+              sound.playHeal();
+              particles.spawnText(player.x, player.y - 42, `CHAIN x${chain}! +1 HP`, '#2ed573', 1.3);
+            } else {
+              score += 500;
+              particles.spawnText(player.x, player.y - 42, `CHAIN x${chain}! +500`, '#ffbe3d', 1.3);
+            }
+          }
 
           arena.maybeSpawnHealthOrb(enemy.x, enemy.y, enemy.type === 'armored');
           enemies.splice(i, 1);
@@ -334,11 +358,16 @@
         }
       } else {
         // Player took contact damage
+        const hadChain = player.chainCount;
         if (player.takeDamage(1)) {
           sound.playHurt();
+          hurtFlashTimer = 0.25;
           particles.spawnBurst(player.x, player.y, C.COLORS.playerHurt, 20, 260, 4);
           particles.spawnRing(player.x, player.y, C.COLORS.playerHurt, 56, 3);
           particles.spawnText(player.x, player.y - 14, '-1 HP', C.COLORS.playerHurt, 1.15);
+          if (hadChain >= 2) {
+            particles.spawnText(player.x, player.y - 34, 'CHAIN BROKEN!', '#ff4757', 1.1);
+          }
           addShake(9, 0.22);
 
           // Knockback enemy away from player
@@ -358,6 +387,10 @@
   }
 
   function update(dt) {
+    if (hurtFlashTimer > 0) {
+      hurtFlashTimer = Math.max(0, hurtFlashTimer - dt);
+    }
+
     if (shakeTimer > 0) {
       shakeTimer = Math.max(0, shakeTimer - dt);
       if (shakeTimer === 0) shakeMagnitude = 0;
@@ -399,6 +432,72 @@
 
     player.draw(ctx);
     arena.drawLevelBanner(ctx);
+    drawDynamicCombo(ctx);
+    drawHurtVignette(ctx);
+    ctx.restore();
+  }
+
+  function drawDynamicCombo(ctx) {
+    if (state !== 'playing' || player.chainCount < 2) return;
+
+    const count = player.chainCount;
+    const ratio = Math.max(0, player.chainTimer / C.CHAIN_WINDOW);
+    const popScale = player.comboPopTimer > 0 ? 1 + (player.comboPopTimer / 0.22) * 0.32 : 1;
+    const urgent = ratio < 0.3 && Math.floor(player.chainTimer * 14) % 2 === 0;
+
+    let color = C.COLORS.player;
+    let tierName = 'CHAIN';
+    if (count >= 5) {
+      color = '#ffffff';
+      tierName = 'UNSTOPPABLE';
+    } else if (count >= 4) {
+      color = '#ff2e88';
+      tierName = 'HYPER';
+    } else if (count >= 3) {
+      color = '#ffbe3d';
+      tierName = 'FRENZY';
+    } else {
+      color = '#ffbe3d';
+      tierName = 'OVERCHARGED';
+    }
+
+    const cx = C.ARENA_WIDTH - 96;
+    const cy = 62;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(popScale, popScale);
+    ctx.textAlign = 'center';
+
+    ctx.shadowBlur = 18;
+    ctx.shadowColor = count >= 4 ? '#ff2e88' : '#ffbe3d';
+    ctx.fillStyle = urgent ? '#ff4757' : color;
+    ctx.font = '900 34px "Cascadia Code", Consolas, monospace';
+    ctx.fillText(`x${count}`, 0, 0);
+
+    ctx.shadowBlur = 0;
+    ctx.font = '800 10px "Cascadia Code", Consolas, monospace';
+    ctx.fillStyle = color;
+    ctx.fillText(tierName, 0, 14);
+
+    // Decay bar right under dynamic combo
+    const barW = 86;
+    const barH = 4;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.fillRect(-barW / 2, 20, barW, barH);
+    ctx.fillStyle = urgent ? '#ff4757' : color;
+    ctx.fillRect(-barW / 2, 20, barW * ratio, barH);
+
+    ctx.restore();
+  }
+
+  function drawHurtVignette(ctx) {
+    if (hurtFlashTimer <= 0) return;
+    const alpha = (hurtFlashTimer / 0.25) * 0.28;
+    ctx.save();
+    ctx.strokeStyle = `rgba(255, 71, 87, ${alpha * 2.5})`;
+    ctx.lineWidth = 18;
+    ctx.strokeRect(0, 0, C.ARENA_WIDTH, C.ARENA_HEIGHT);
     ctx.restore();
   }
 

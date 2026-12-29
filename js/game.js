@@ -300,6 +300,13 @@
   function renderUpgradePills() {
     if (!upgradePillsEl) return;
     upgradePillsEl.innerHTML = '';
+    if (player.hasRomanCrown) {
+      const crownPill = document.createElement('span');
+      crownPill.className = 'upgrade-pill';
+      crownPill.title = 'Roman Crown: Completed all 5 Levels!';
+      crownPill.textContent = '👑 IMPERATOR';
+      upgradePillsEl.appendChild(crownPill);
+    }
     const counts = {};
     for (const id of player.upgrades) {
       counts[id] = (counts[id] || 0) + 1;
@@ -391,6 +398,8 @@
     arena.exciteCrowd(1.0);
     showCameoPopup(completedLevel);
     if (completedLevel === C.TOTAL_CAMPAIGN_LEVELS) {
+      player.hasRomanCrown = true;
+      renderUpgradePills();
       state = 'victory';
       victoryScoreEl.textContent = score.toLocaleString();
       victoryChainEl.textContent = `x${bestChain}`;

@@ -724,3 +724,39 @@ kbd.wide {
 .tutorial-card strong {
   color: #fff5fb;
 }
+
+/* Roman Crown Victory Award */
+.victory-panel {
+  border-color: rgba(245, 208, 97, 0.72);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.85), 0 0 42px rgba(245, 208, 97, 0.25);
+}
+
+.roman-crown {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+  animation: crownFloat 2.4s ease-in-out infinite;
+}
+
+.roman-crown svg {
+  filter: drop-shadow(0 0 14px rgba(245, 208, 97, 0.6));
+}
+
+.crown-title {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: #f5d061;
+}
+
+@keyframes crownFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}

@@ -44,6 +44,7 @@
       // Retained roguelite powerups
       this.upgrades = [];
       this.mods = this.createDefaultMods();
+      this.hasRomanCrown = false;
 
       // Sprite Animator
       window.DashArena.SpriteBank.init();
@@ -113,6 +114,7 @@
       this.comboPopTimer = 0;
       this.upgrades = [];
       this.mods = this.createDefaultMods();
+      this.hasRomanCrown = false;
       this.animator.play('idle', { forceRestart: true });
     }
 
@@ -376,6 +378,28 @@
       ctx.restore();
 
       this.animator.draw(ctx, this.x, this.y, angle, this.isDashing ? 1.12 : 1);
+
+      // Draw Roman Laurel Crown above player when earned (Level 5 cleared)
+      if (this.hasRomanCrown && this.hp > 0) {
+        ctx.save();
+        ctx.translate(this.x, this.y - this.radius - 11);
+        ctx.strokeStyle = '#f5d061';
+        ctx.fillStyle = '#f5d061';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 3, 9, Math.PI * 0.15, Math.PI * 0.85, false);
+        ctx.stroke();
+        // Laurel tips + cyan jewel
+        ctx.beginPath();
+        ctx.arc(-8, -1, 2.2, 0, Math.PI * 2);
+        ctx.arc(8, -1, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#00f5d4';
+        ctx.beginPath();
+        ctx.arc(0, -3, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
     }
   }
 

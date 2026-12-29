@@ -206,7 +206,33 @@
 
       <!-- Victory Overlay (After Level 5) -->
       <section id="victory-overlay" class="overlay hidden">
-        <div class="panel">
+        <div class="panel victory-panel">
+          <div class="roman-crown" aria-label="Roman Laurel Crown">
+            <svg viewBox="0 0 120 72" width="110" height="66" aria-hidden="true">
+              <defs>
+                <linearGradient id="laurelGold" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#fff2b2" />
+                  <stop offset="50%" stop-color="#f5d061" />
+                  <stop offset="100%" stop-color="#d4af37" />
+                </linearGradient>
+              </defs>
+              <!-- Left laurel branch -->
+              <path d="M56 60 C30 56, 16 38, 18 14" fill="none" stroke="url(#laurelGold)" stroke-width="3" stroke-linecap="round"/>
+              <ellipse cx="38" cy="54" rx="7" ry="4" transform="rotate(-25 38 54)" fill="url(#laurelGold)"/>
+              <ellipse cx="26" cy="45" rx="7" ry="4" transform="rotate(-45 26 45)" fill="url(#laurelGold)"/>
+              <ellipse cx="19" cy="33" rx="7" ry="4" transform="rotate(-65 19 33)" fill="url(#laurelGold)"/>
+              <ellipse cx="18" cy="20" rx="7" ry="4" transform="rotate(-82 18 20)" fill="url(#laurelGold)"/>
+              <!-- Right laurel branch -->
+              <path d="M64 60 C90 56, 104 38, 102 14" fill="none" stroke="url(#laurelGold)" stroke-width="3" stroke-linecap="round"/>
+              <ellipse cx="82" cy="54" rx="7" ry="4" transform="rotate(25 82 54)" fill="url(#laurelGold)"/>
+              <ellipse cx="94" cy="45" rx="7" ry="4" transform="rotate(45 94 45)" fill="url(#laurelGold)"/>
+              <ellipse cx="101" cy="33" rx="7" ry="4" transform="rotate(65 101 33)" fill="url(#laurelGold)"/>
+              <ellipse cx="102" cy="20" rx="7" ry="4" transform="rotate(82 102 20)" fill="url(#laurelGold)"/>
+              <!-- Center imperial jewel -->
+              <polygon points="60,8 65,16 60,24 55,16" fill="#00f5d4" stroke="#fff2b2" stroke-width="1.5"/>
+            </svg>
+            <div class="crown-title">ROMAN CROWN AWARDED • IMPERATOR</div>
+          </div>
           <div class="eyebrow">MISSION PASSED • RESPECT+</div>
           <h2 class="panel-title">VICE CONQUERED</h2>
           <p class="subtitle">You mastered the dash. Continue into Endless Overdrive or start a fresh run.</p>
